@@ -5,10 +5,10 @@
 # Purpose:
 #   Takes a company name or starting URL, discovers the underlying ATS platform
 #   (Greenhouse, Lever, Workday, etc.), verifies a working careers endpoint,
-#   and outputs a ready-to-use configuration mapping.
+#   and can automatically append the result to your scraper TOML config.
 #
-# Version: 1.0.0
-# Updated: 2026-10-12
+# Version: 1.1.0
+# Updated: 2026-11-15
 # ==============================================================================
 
 import os
@@ -17,29 +17,15 @@ import json
 import re
 import urllib.parse
 import importlib.util
+from pathlib import Path
 
 # ==============================================================================
-# Prerequisite Checks
+# Configuration & Constants
 # ==============================================================================
+CONFIG_FILENAME = "Omnivore - Job Board Scraper.config"
+TIMEOUT_MS = 15000  # Increased timeout for heavy enterprise portals
 
 REQUIRED_MODULES = ["playwright"]
-
-MISSING_DEPS = [
-    module for module in REQUIRED_MODULES
-    if importlib.util.find_spec(module) is None
-]
-
-if MISSING_DEPS:
-    print("=" * 65)
-    print("[!] ERROR: Missing required Python packages.")
-    print(f"    Missing: {', '.join(MISSING_DEPS)}")
-    print("\n[-] Install them using:")
-    print("    pip install playwright")
-    print("    playwright install chromium")
-    print("=" * 65)
-    sys.exit(1)
-
-from playwright.sync_api import sync_playwright
 
 # ANSI terminal colors
 CYAN = "\033[96m"
@@ -60,6 +46,33 @@ KNOWN_ATS_PATTERNS = [
     ("ICIMS", "https://{company}.icims.com/jobs/search"),
 ]
 
+# ==============================================================================
+# Prerequisite Checks
+# ==============================================================================
+
+def run_preflight_checks():
+    missing_deps = [
+        module for module in REQUIRED_MODULES
+        if importlib.util.find_spec(module) is None
+    ]
+
+    if missing_deps:
+        print("=" * 65)
+        print("[!] ERROR: Missing required Python packages.")
+        print(f"    Missing: {', '.join(missing_deps)}")
+        print("\n[-] Install them using:")
+        print("    pip install playwright")
+        print("    playwright install chromium")
+        print("=" * 65)
+        sys.exit(1)
+
+run_preflight_checks()
+from playwright.sync_api import sync_playwright
+
+# ==============================================================================
+# Utility Functions
+# ==============================================================================
+
 def sanitize_slug(name):
     slug = name.lower().strip()
     slug = re.sub(r'[^a-z0-9]', '', slug)
@@ -77,12 +90,11 @@ def test_url_active(url):
                     "AppleWebKit/537.36 Chrome/120.0.0.0 Safari/537.36"
                 )
             )
-            response = page.goto(url, timeout=10000, wait_until="domcontentloaded")
+            response = page.goto(url, timeout=TIMEOUT_MS, wait_until="domcontentloaded")
             
             if response and response.status < 400:
                 title = page.title()
                 text = page.evaluate("() => document.body ? document.body.innerText : ''")
-                # Basic sanity check to ensure it's not a generic 404 page
                 if len(text.strip()) > 200 and "not found" not in title.lower():
                     return True, title
     except Exception:
@@ -98,7 +110,6 @@ def test_url_active(url):
 def discover_ats(target_input):
     print(f"\n{CYAN}[*] Analyzing target: '{target_input}'...{RESET}")
     
-    # If the user provided a direct URL
     if target_input.startswith(("http://", "https://")):
         print(f"[*] Testing direct URL: {target_input}")
         active, title = test_url_active(target_input)
@@ -112,13 +123,12 @@ def discover_ats(target_input):
             print(f"{YELLOW}[!] Direct URL did not respond or failed validation.{RESET}")
             return []
 
-    # Otherwise treat input as a company name or slug
     slug = sanitize_slug(target_input)
-    company_proper = target_input.strip().title()
+    company_proper = target_input.strip().title().replace(" ", "")
     
     discovered = []
-    
     print(f"[*] Probing common ATS patterns for slug: '{slug}'")
+    
     for ats_name, pattern in KNOWN_ATS_PATTERNS:
         test_url = pattern.format(company=slug)
         print(f"    -> Testing {ats_name}: {test_url}")
@@ -130,16 +140,46 @@ def discover_ats(target_input):
                 "ats": ats_name,
                 "url": test_url
             })
-            # Found a working endpoint, can stop or keep looking for alternates
             break
         else:
             print(f"    {RED}[x] Inactive or invalid{RESET}")
             
     return discovered
 
+def append_to_config(company, url):
+    script_dir = Path(__file__).resolve().parent
+    config_path = script_dir / CONFIG_FILENAME
+
+    if not config_path.exists():
+        print(f"{YELLOW}[!] Config file '{CONFIG_FILENAME}' not found in script directory. Skipping auto-append.{RESET}")
+        return False
+
+    try:
+        content = config_path.read_text(encoding="utf-8")
+        if f'"{company}"' in content or f"'{company}'" in content:
+            print(f"{YELLOW}[!] Company '{company}' already exists in config.{RESET}")
+            return False
+
+        target_section = "[target_urls]"
+        if target_section not in content:
+            print(f"{RED}[!] Could not find '[target_urls]' section in {CONFIG_FILENAME}.{RESET}")
+            return False
+
+        # Insert right below [target_urls]
+        idx = content.find(target_section) + len(target_section)
+        new_entry = f'\n{company} = "{url}"'
+        updated_content = content[:idx] + new_entry + content[idx:]
+        
+        config_path.write_text(updated_content, encoding="utf-8")
+        print(f"{GREEN}[✓] Successfully appended {company} to {CONFIG_FILENAME}!{RESET}")
+        return True
+    except Exception as e:
+        print(f"{RED}[!] Failed to update config file: {e}{RESET}")
+        return False
+
 def main():
     print("=" * 65)
-    print(" Omnivore ATS Config Discovery Utility v1.0.0")
+    print(" Omnivore ATS Config Discovery Utility v1.1.0")
     print("=" * 65)
     
     if len(sys.argv) > 1:
@@ -159,7 +199,11 @@ def main():
         for res in results:
             print(f"  ATS Platform : {res['ats']}")
             print(f"  Config Format:")
-            print(f'  "{res["company"]}": "{res["url"]}"\n')
+            print(f'  {res["company"]} = "{res["url"]}"\n')
+            
+            choice = input(f"Would you like to automatically append this to '{CONFIG_FILENAME}'? (y/N): ").strip().lower()
+            if choice == 'y':
+                append_to_config(res["company"], res["url"])
     else:
         print(f"{YELLOW}[!] No standard ATS endpoints automatically verified for '{query}'.{RESET}")
         print("    Consider providing the direct ATS link or checking the company's main careers page.")

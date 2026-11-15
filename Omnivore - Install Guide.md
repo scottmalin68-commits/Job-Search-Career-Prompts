@@ -2,7 +2,7 @@
 
 Omnivore is an automated job discovery, screening, and evaluation pipeline built for Python 3.10+. It uses local LLM triage via Ollama alongside cloud models to filter and score career opportunities against candidate profiles.
 Author: Scott Malin, CISSP
-Version 1.1.0
+Version 1.2.0
 
 ---
 
@@ -18,28 +18,26 @@ It is built for high-volume, high-signal screening: reduce the manual effort of 
    `Omnivore - Job Board Target.md` helps identify which company boards are worth monitoring for remote or local cybersecurity roles.
 
 2. **ATS Discovery (optional)**  
-   `Omnivore - ATS Config Discovery.py` probes Workday and similar platforms to locate the correct API endpoints or site slugs.
+   `Omnivore - ATS Config Discovery.py` probes Workday and similar platforms to locate the correct API endpoints or site slugs, and can automatically append them to your scraper config.
 
 3. **Scraping & Filtering**  
-   `Omnivore - Job Board Scraper.py` pulls listings from a configurable list of company boards (Workday, Greenhouse, and others). It applies title and keyword filters (security engineering, endpoint, Zero Trust, IAM, etc.), drops excluded titles (recruiter, intern, sales engineer, etc.), normalizes the data, and maintains a rolling 30-day JSON history per company.
+   `Omnivore - Job Board Scraper.py` pulls listings from a configurable list of company boards (Workday, Greenhouse, and others). It applies title and keyword filters, drops excluded titles, normalizes the data, and maintains a rolling 30-day JSON history per company.
 
 4. **Two-Stage Evaluation**  
-   `Omnivore - Job Fit Evaluator.py` (or the equivalent two-stage runner) reads the scraped jobs and the candidate profile:
-   - **Stage 1 (local)**: Ollama (`llama3.1`) performs a fast triage score.
+   `Omnivore - Job Fit Evaluator.py` reads the scraped jobs and the candidate profile:
+   - **Stage 1 (local)**: Ollama performs a fast triage score.
    - **Stage 2 (cloud)**: Promising roles are sent to Gemini for a deeper, structured evaluation against the full career profile. Results include category scores, overall fit, deal-breakers, and a summary.
 
 5. **Interactive Review**  
    `Omnivore - Interactive Reviewer.py` provides a terminal UI (curses) for browsing the scored results, inspecting details, and deciding next actions.
 
-The design goal is measurable reduction in screening time while keeping evaluation quality high enough that only genuinely relevant roles reach the review stage.
+---
 
 ## Changelog
 
-### v1.1.0
-- Added documentation for detailed career profiles in evaluator configuration.
-- Added instructions for updating user-configurable variables directly in the scripts.
-- Included the complete requirements.txt file contents directly in the guide for easy setup.
-- Included prompt markdown files, targeting prompts, and ATS discovery utility in the core file structure.
+### v1.2.0
+- Updated configuration instructions to reflect the new TOML-based external configuration system (`Omnivore - Job Board Scraper.config` and `Omnivore - Job Fit Evaluator.toml`).
+- Added documentation for automated endpoint appending in the ATS Discovery utility.
 
 ---
 
@@ -80,6 +78,7 @@ curl_cffi>=0.7.0
 patchright>=0.1.4
 openai>=1.0.0
 windows-curses>=2.4.0; sys_platform == 'win32'
+tomli>=2.0.0; python_version < '3.11'
 
 Run the installation command:
 
@@ -97,60 +96,53 @@ python -m patchright install chromium
 
 ---
 
-## 4. Configuration & Candidate Profiles
+## 4. Configuration
 
-1. **API Keys:**
-   - `GEMINI_API_KEY`: Required for Stage 2 deep evaluations in Omnivore - Job Fit Evaluator.py.
-     * How to get one: Go to Google AI Studio (https://aistudio.google.com), sign in with a Google account, and click "Get API key" to generate a new key.
+Omnivore uses modular TOML configuration files to manage settings, API keys, paths, and filters cleanly without editing source code.
+
+1. **Gemini API Keys:**
+   - Get your keys from Google AI Studio (https://aistudio.google.com).
+   - Add your keys into the `gemini_api_keys` array inside `Omnivore - Job Fit Evaluator.toml`.
 
 2. **Email Reporting Setup (Optional):**
-   - Open `Omnivore - Job Fit Evaluator.py` and locate the SMTP configuration block near the top.
-   - Set `ENABLE_EMAIL = True`, enter your sender/recipient addresses, SMTP server (e.g., `smtp.gmail.com`), and port (`587`).
-   - Set `SMTP_PASSWORD` as an environment variable (use an App Password if using Gmail):
+   - Open `Omnivore - Job Fit Evaluator.toml` and locate the Email Summary Settings section.
+   - Fill in your `mail_from`, `mail_to`, and `app_password` (use a Google App Password if using Gmail).
 
-   Example (PowerShell):
-   $env:GEMINI_API_KEY="your-gemini-api-key-here"
-   $env:SMTP_PASSWORD="your-app-password-here"
-
-   Example (Linux/macOS):
-   export GEMINI_API_KEY="your-gemini-api-key-here"
-   export SMTP_PASSWORD="your-app-password-here"
-
-3. **User-Configurable Values:**
-   - Open `Omnivore - Job Board Scraper.py` and `Omnivore - Job Fit Evaluator.py` in your text editor.
-   - Look for the configuration block near the top of each script to set target URLs, search keywords, output directories, and thresholds.
+3. **Target URLs & Keywords:**
+   - Open `Omnivore - Job Board Scraper.config` to update target company boards, search keywords, and exclusion terms. Alternatively, use the ATS Discovery utility to automatically populate new targets.
 
 4. **Career Profile:**
-   - The evaluator matches opportunities against a candidate profile. While a standard resume works, a detailed career profile outlining specific technical skills, tools, and experience yields much better evaluation results. Update your profile path or text block in the evaluator configuration section.
+   - Ensure your master candidate skills summary markdown file path is correctly set in `Omnivore - Job Fit Evaluator.toml` under `resume_path`.
 
 ---
 
 ## 5. File Structure
 
-Ensure all pipeline scripts, prompt files, and documentation assets are in the same directory:
+Ensure all pipeline scripts, configuration files, prompts, and assets are in the same directory:
 
 - requirements.txt
 - Omnivore - Job Board Scraper.py
+- Omnivore - Job Board Scraper.config
 - Omnivore - Job Fit Evaluator.py
+- Omnivore - Job Fit Evaluator.toml
 - Omnivore - Interactive Reviewer.py
 - Omnivore - ATS Config Discovery.py
 - Omnivore - Job Board Target.md
 - Lite Job Fit Evaluation Prompt - API Call.md
 - Universal Job Fit Evaluation Prompt - API Call.md
-- Omnivore - Jobseeker Sample email.png
 
 ---
 
 ## Execution Order
 
 1. Generate targeting strategy (optional):
-   - Review `Omnivore - Job Board Target.md` with your career profile to discover potential remote and local target boards.
+   - Review `Omnivore - Job Board Target.md` to discover potential remote and local target boards.
 2. Discover ATS endpoints (optional):
 python "Omnivore - ATS Config Discovery.py"
 3. Run the Scraper:
 python "Omnivore - Job Board Scraper.py"
 4. Run the Evaluator:
 python "Omnivore - Job Fit Evaluator.py"
-   - Once completed, the evaluator generates a summary report. If email reporting is enabled, you will receive an HTML summary email formatted like `Omnivore - Jobseeker Sample email.png`.
+   - Once completed, the evaluator generates a summary report and sends an HTML summary email if configured.
 5. Review Results in Terminal UI:
 python "Omnivore - Interactive Reviewer.py"
