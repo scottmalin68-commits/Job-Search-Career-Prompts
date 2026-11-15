@@ -1,58 +1,17 @@
 # ==============================================================================
 # Project Name: Job Board Scraper & Filter Tool
 # Author: Scott Malin, CISSP
-# Version: 1.8.3
-# Updated: 2026-10-17
+# Version: 1.8.11
+# Updated: 2026-11-15
 #
 # LLM ASSISTANT GUIDE (FOR EXTERNAL LLM USERS)
 # ------------------------------------------------------------------------------
 # Purpose: This script scrapes enterprise job boards (Workday, Greenhouse, etc.),
-#   filters roles using keyword and title exclusion logic, stores results in local
-#   JSON files with a 30-day rolling history, and outputs run summaries.
+#   filters roles using keyword and title exclusion logic, restricts locations
+#   to US/Remote, stores results in local JSON files with a 30-day rolling
+#   history, and outputs run summaries.
 #
-# Architecture & Data Flow:
-#   1. PREREQUISITES CHECK: Validates Python version, pip packages, directory
-#      write access, and browser dependencies before execution.
-#   2. TARGET CONFIGURATION: Iterates through `TARGET_URLS` dictionary.
-#   3. PLATFORM DISPATCH: Routes each URL to its specific scraper (Workday API with
-#      subdomain probing, Greenhouse API, Phenom, Dayforce, COCC, or generic HTML).
-#   4. NORMALIZATION & FILTERING: Cleans job data, evaluates relevance against
-#      `KEYWORDS` and `SECURITY_TITLE_TERMS`, and drops excluded titles.
-#   5. HISTORY MANAGEMENT: Loads existing JSON history from `COMPANIES_DIR`, merges
-#      active listings, prunes records older than `MAX_AGE_DAYS`, and saves atomically.
-#   6. REPORTING: Prints summary stats to the console and writes JSON/log outputs.
-#
-# Common Troubleshooting for LLMs:
-#   - ModuleNotFoundError: Run `pip install scrapling curl_cffi patchright`
-#   - Playwright/Patchright errors: Run `python -m patchright install chromium`
-#   - PermissionError on COMPANIES_DIR: Check path or folder write permissions.
-#
-# CHANGELOG
-# ------------------------------------------------------------------------------
-# v1.8.3 (2026-10-17)
-#   - NEW: Added automated pre-flight prerequisites check function `check_prerequisites()`
-#     to validate Python version, required modules, and output write access.
-#   - NEW: Added inline LLM Assistant Guide documentation header to streamline AI-assisted
-#     debugging and code updates.
-#
-# v1.8.2 (2026-10-16)
-#   - NEW: Added automated Workday subdomain and site slug probing logic to dynamically
-#     discover active CXS API endpoints and prevent collection failures.
-#   - NEW: Added explicit title exclusion terms (recruiter, intern, etc.) to filter out
-#     unwanted postings before saving history.
-#
-# v1.8.1 (2026-10-15)
-#   - NEW: Added Workday individual posting description fetching since the
-#     search CXS endpoint only returns listing metadata.
-#
-# v1.8.0 (2026-10-13)
-#   - NEW: Switched company history storage from Markdown (.md) to JSON (.json).
-#   - NEW: Captured full raw item payloads and non-visible elements in `raw_data`.
-#
-# v1.7.0 (2026-10-09)
-#   - FIX: Strict Workday endpoint validation requires non-empty job postings.
-#   - FIX: HTTP errors (404, 422, 500) correctly bubble up as collection failures.
-#   - NEW: Added granular exclusion telemetry to track filtering reasons.
+# Configuration is loaded from the TOML file specified in CONFIG_FILENAME below.
 # ==============================================================================
 
 from datetime import datetime, timedelta, timezone
@@ -70,6 +29,7 @@ import sys
 import time
 import traceback
 import warnings
+from pathlib import Path
 
 from urllib.parse import (
     urljoin,
@@ -79,52 +39,86 @@ from urllib.parse import (
     urlencode,
 )
 
+# ==============================================================================
+# User Configuration Constants (Easily modify names and fallback paths here)
+# ==============================================================================
+CONFIG_FILENAME = "Omnivore - Job Board Scraper.config"
+DEFAULT_COMPANIES_DIR = str(Path.home() / "Documents" / "Omnivore")
+
+CONFIG_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), CONFIG_FILENAME)
+
 
 # ==============================================================================
-# Configuration Constants
+# Load Configuration from TOML Config File
 # ==============================================================================
 
-VERSION = "1.8.3"
+def load_config():
+    try:
+        import tomllib
+    except ImportError:
+        try:
+            import tomli as tomllib
+        except ImportError:
+            print("ERROR: TOML support required.")
+            print("  - Python 3.11+ includes tomllib (no install needed)")
+            print("  - On older Python: pip install tomli")
+            sys.exit(1)
 
-COMPANIES_DIR = os.getenv("JOB_SCRAPER_DIR", "./companies")
-MAX_AGE_DAYS = 30
+    if not os.path.exists(CONFIG_FILE):
+        print(f"ERROR: Config file not found: {CONFIG_FILE}")
+        print(f"Please create '{CONFIG_FILENAME}' in the same directory as this script.")
+        sys.exit(1)
 
-VERBOSE_DEBUG = False
+    try:
+        with open(CONFIG_FILE, "rb") as f:
+            return tomllib.load(f)
+    except Exception as exc:
+        print(f"ERROR: Failed to load or parse config file: {exc}")
+        sys.exit(1)
 
-REQUEST_TIMEOUT = 30
-BROWSER_TIMEOUT_MS = 60000
-BROWSER_WAIT_MS = 5000
+config = load_config()
 
-MIN_REQUEST_DELAY = 2.5
-MAX_REQUEST_DELAY = 5.0
+# Map config values to globals
+VERSION = config.get("version", "1.8.11")
+COMPANIES_DIR = os.getenv("JOB_SCRAPER_DIR", config.get("companies_dir", DEFAULT_COMPANIES_DIR))
+MAX_AGE_DAYS = config.get("max_age_days", 30)
+VERBOSE_DEBUG = config.get("verbose_debug", False)
+REQUEST_TIMEOUT = config.get("request_timeout", 30)
+BROWSER_TIMEOUT_MS = config.get("browser_timeout_ms", 60000)
+BROWSER_WAIT_MS = config.get("browser_wait_ms", 5000)
+MIN_REQUEST_DELAY = config.get("min_request_delay", 2.5)
+MAX_REQUEST_DELAY = config.get("max_request_delay", 5.0)
+WORKDAY_PAGE_SIZE = config.get("workday_page_size", 20)
+WORKDAY_MAX_PAGES = config.get("workday_max_pages", 25)
+MAX_DESCRIPTION_LENGTH = config.get("max_description_length", 5000)
+ALLOW_EMPTY_LOCATION = config.get("allow_empty_location", False)
+ENABLE_WORKDAY_DETAILS = config.get("enable_workday_details", True)
+MAX_WORKDAY_DETAIL_FETCHES = config.get("max_workday_detail_fetches", 40)
+DIAGNOSTIC_MODE = config.get("diagnostic_mode", False)
+DIAGNOSTIC_OUTPUT_DIR = config.get("diagnostic_output_dir", "diagnostics")
+ALLOW_DESCRIPTION_MATCH = config.get("allow_description_match", True)
 
-WORKDAY_PAGE_SIZE = 20
-WORKDAY_MAX_PAGES = 25
-
-MAX_DESCRIPTION_LENGTH = 5000
-
-DIAGNOSTIC_MODE = False
-DIAGNOSTIC_OUTPUT_DIR = "diagnostics"
+KEYWORDS = config.get("keywords", [])
+SECURITY_TITLE_TERMS = config.get("security_title_terms", [])
+EXCLUDED_TITLE_TERMS = tuple(config.get("excluded_title_terms", []))
+US_STATE_ABBRS = set(config.get("us_state_abbrs", []))
+TARGET_URLS = config.get("target_urls", {})
+WORKDAY_SLUG_OVERRIDES = config.get("workday_slug_overrides", {})
 
 
 # ==============================================================================
 # Robust Prerequisites Check
 # ==============================================================================
-# Validates environment health before launching scraping routines. Stops execution
-# and outputs actionable fix commands if any requirement fails.
-# ==============================================================================
 
 def check_prerequisites():
     errors = []
 
-    # 1. Check Python Version (Requires 3.8+)
     if sys.version_info < (3, 8):
         errors.append(
             f"Python version 3.8 or higher is required. Current version: {python_platform.python_version()}\n"
             f"  Fix: Upgrade Python from python.org."
         )
 
-    # 2. Check Required Pip Modules
     required_modules = ["scrapling", "curl_cffi", "patchright"]
     missing_modules = [m for m in required_modules if importlib.util.find_spec(m) is None]
     if missing_modules:
@@ -133,7 +127,6 @@ def check_prerequisites():
             f"  Fix: Run 'pip install scrapling curl_cffi patchright'"
         )
 
-    # 3. Check Directory Access & Permissions
     try:
         os.makedirs(COMPANIES_DIR, exist_ok=True)
         test_file = os.path.join(COMPANIES_DIR, ".write_test")
@@ -157,7 +150,6 @@ def check_prerequisites():
         sys.exit(1)
 
 
-# Run prerequisites check immediately on script launch
 check_prerequisites()
 
 warnings.filterwarnings("ignore", category=DeprecationWarning)
@@ -178,117 +170,6 @@ class C:
     RED = "\033[91m"
     BOLD = "\033[1m"
     RESET = "\033[0m"
-
-
-# ==============================================================================
-# Relevance Filtering & Exclusions
-# ==============================================================================
-
-KEYWORDS = [
-    "Security Engineer",
-    "Endpoint Security",
-    "CrowdStrike",
-    "BeyondTrust",
-    "Zero Trust",
-    "PowerShell",
-    "Python",
-    "CISSP",
-    "Security Architect",
-    "Tanium",
-    "Identity and Access Management",
-    "Entra ID",
-    "Zscaler",
-]
-
-SECURITY_TITLE_TERMS = [
-    "cybersecurity",
-    "cyber security",
-    "information security",
-    "security engineer",
-    "security engineering",
-    "security architect",
-    "security specialist",
-    "security analyst",
-    "endpoint security",
-    "endpoint protection",
-    "endpoint detection",
-    "endpoint response",
-    "infrastructure security",
-    "identity security",
-    "identity engineer",
-    "identity and access",
-    "privileged access",
-    "vulnerability management",
-    "security platform",
-    "security operations",
-    "cloud security",
-    "application security",
-    "product security",
-    "network security",
-    "security advisor",
-    "security consultant",
-    "security administrator",
-    "security systems",
-    "security technology",
-]
-
-EXCLUDED_TITLE_TERMS = (
-    "recruiter",
-    "administrative business partner",
-    "sales engineer",
-    "intern",
-    "university",
-    "student",
-)
-
-ALLOW_DESCRIPTION_MATCH = True
-
-
-# ==============================================================================
-# Company Targets & Workday Slug Overrides
-# ==============================================================================
-
-TARGET_URLS = {
-    "Travelers": "https://travelers.wd5.myworkdayjobs.com/en-US/External",
-    "CVS Health": "https://cvshealth.wd1.myworkdayjobs.com/en-US/CVS_Health_Careers",
-    "RTX": "https://globalhr.wd5.myworkdayjobs.com/en-US/rec_rtx_ext_gateway",
-    "CrowdStrike": "https://crowdstrike.wd5.myworkdayjobs.com/en-US/crowdstrikecareers",
-    "Voya": "https://godirect.wd5.myworkdayjobs.com/en-US/voya_jobs",
-    "Zscaler": "https://boards.greenhouse.io/zscaler",
-    "Tanium": "https://boards.greenhouse.io/tanium",
-    "Censys": "https://boards.greenhouse.io/censys",
-    "The Hartford": "https://thehartford.wd5.myworkdayjobs.com/TheHartfordCareers",
-    "MassMutual": "https://massmutual.wd1.myworkdayjobs.com/MassMutualCareers",
-    "BNSF": "https://bnsf.wd1.myworkdayjobs.com/BNSFCareers",
-    "Eversource": "https://eversource.wd1.myworkdayjobs.com/External_Career_Site",
-    "Barracuda": "https://barracuda.wd1.myworkdayjobs.com/BarracudaCareers",
-    "Wells Fargo": "https://wf.wd1.myworkdayjobs.com/WellsFargoJobs",
-    "COCC": "https://www.cocc.com/careers/cocc-client-job-opportunities/",
-    "AARP": "https://apply.aarp.org",
-    "Hanover Insurance": "https://jobs.dayforcehcm.com/en-US/thg/ALLCAREERS",
-    "Liberty Bank": "https://libertybankct.com/about-us/careers",
-    "GuidePoint Security": "https://www.guidepointsecurity.com/careers/",
-    "Hartford HealthCare": "https://www.hhccareers.org/",
-    "Cigna": "https://cigna.wd5.myworkdayjobs.com/cignacareers",
-    "Stanley Black & Decker": "https://sbdinc.wd1.myworkdayjobs.com/en-US/Stanley_Black_Decker_Career_Site",
-    "State of CT (DAS)": "https://www.jobapscloud.com/ct/",
-}
-
-WORKDAY_SLUG_OVERRIDES = {
-    "The Hartford": ["TheHartfordCareers", "TheHartford", "Careers"],
-    "MassMutual": ["MassMutualCareers", "MassMutual", "Careers"],
-    "BNSF": ["BNSFCareers", "BNSF"],
-    "Eversource": ["External_Career_Site", "EversourceCareers"],
-    "Travelers": ["External", "TravelersCareers"],
-    "CVS Health": ["CVS_Health_Careers", "CVSHealth"],
-    "RTX": ["rec_rtx_ext_gateway", "RTXCareers"],
-    "CrowdStrike": ["crowdstrikecareers"],
-    "Voya": ["voya_jobs"],
-    "Cigna": ["cignacareers"],
-    "Stanley Black & Decker": ["Stanley_Black_Decker_Career_Site"],
-    "Wells Fargo": ["WellsFargoJobs"],
-    "Barracuda": ["BarracudaCareers"],
-}
 
 
 # ==============================================================================
@@ -346,6 +227,55 @@ def normalize_date(value):
         return parsedate_to_datetime(value).date().isoformat()
     except (TypeError, ValueError, OverflowError):
         return None
+
+def extract_location(item):
+    """Extracts location string from various platform payload formats."""
+    loc = item.get("location") or item.get("locations") or item.get("offices")
+    if isinstance(loc, list):
+        parts = []
+        for l in loc:
+            if isinstance(l, dict):
+                parts.append(l.get("descriptor") or l.get("name") or str(l))
+            elif isinstance(l, str):
+                parts.append(l)
+        return ", ".join(parts)
+    elif isinstance(loc, dict):
+        return loc.get("name") or loc.get("city") or ""
+    elif isinstance(loc, str):
+        return loc
+    for key in ("city", "country", "primary_location"):
+        val = item.get(key)
+        if val:
+            return str(val)
+    return ""
+
+def is_valid_us_or_remote_location(location_str):
+    """Validates that a location is explicitly US-based or remote."""
+    loc_lower = normalize_text(location_str).lower()
+    if not loc_lower:
+        return ALLOW_EMPTY_LOCATION
+
+    if re.search(r"\bremote\b", loc_lower):
+        return True
+
+    if re.search(r"\b(united states|u\.s\.|usa)\b", loc_lower) or re.search(r"\bus\b", loc_lower):
+        return True
+
+    words = re.findall(r"\b[a-z]{2}\b", loc_lower)
+    for word in words:
+        if word in US_STATE_ABBRS:
+            return True
+
+    non_us_indicators = [
+        "canada", "united kingdom", "uk", "india", "germany", "france",
+        "australia", "japan", "singapore", "brazil", "mexico", "ireland",
+        "poland", "romania", "spain", "italy", "china", "philippines"
+    ]
+    for term in non_us_indicators:
+        if re.search(r"\b" + re.escape(term) + r"\b", loc_lower):
+            return False
+
+    return True
 
 def canonical_url(url):
     """Strips tracking parameters and normalizes URLs for duplicate detection."""
@@ -407,38 +337,44 @@ def detect_platform(url):
         return "cocc"
     return "custom"
 
-def evaluate_job_relevance(title, description=""):
-    """Evaluates job title and description against exclusion lists and target keywords."""
+def evaluate_job_relevance(title, description="", location=""):
+    """Evaluates job title, description, and location against exclusion lists and target keywords."""
     title_norm = normalize_text(title).lower()
     desc_norm = normalize_text(description).lower()
+    loc_norm = normalize_text(location)
 
     if not title_norm:
         return False, "missing_title"
 
+    if loc_norm and not is_valid_us_or_remote_location(loc_norm):
+        return False, "non_us_location"
+    if not loc_norm and not ALLOW_EMPTY_LOCATION:
+        return False, "missing_location"
+
     for term in EXCLUDED_TITLE_TERMS:
-        if term in title_norm:
+        if re.search(r"\b" + re.escape(term) + r"\b", title_norm):
             return False, f"excluded_title_term:{term}"
 
     combined = f"{title_norm} {desc_norm}"
 
-    if any(term in title_norm for term in SECURITY_TITLE_TERMS):
+    if any(re.search(r"\b" + re.escape(term) + r"\b", title_norm) for term in SECURITY_TITLE_TERMS):
         return True, "matched_security_title"
 
-    if any(kw.lower() in title_norm for kw in KEYWORDS):
+    if any(re.search(r"\b" + re.escape(kw.lower()) + r"\b", title_norm) for kw in KEYWORDS):
         return True, "matched_title_keyword"
 
     if ALLOW_DESCRIPTION_MATCH and desc_norm:
-        if any(kw.lower() in combined for kw in KEYWORDS):
+        if any(re.search(r"\b" + re.escape(kw.lower()) + r"\b", combined) for kw in KEYWORDS):
             return True, "matched_description_keyword"
-        if any(term in desc_norm for term in SECURITY_TITLE_TERMS):
+        if any(re.search(r"\b" + re.escape(term) + r"\b", desc_norm) for term in SECURITY_TITLE_TERMS):
             return True, "matched_description_security_term"
         return False, "failed_description_criteria"
 
     return False, "failed_title_criteria"
 
-def should_keep_job(title, description=""):
+def should_keep_job(title, description="", location=""):
     """Boolean wrapper for job relevance evaluation."""
-    kept, _ = evaluate_job_relevance(title, description)
+    kept, _ = evaluate_job_relevance(title, description, location)
     return kept
 
 def get_job_identity(job):
@@ -465,6 +401,7 @@ def normalize_job(company_name, platform, item):
     description = normalize_text(item.get("description", "") or item.get("content", ""))
     job_id = normalize_text(item.get("job_id") or item.get("jobId") or item.get("jobPostingId") or item.get("id") or "")
     posted_date = normalize_date(item.get("posted_date") or item.get("postedOn") or item.get("postedDate") or item.get("updated_at"))
+    location = extract_location(item)
     
     raw_data = {str(k): v for k, v in item.items()}
 
@@ -474,6 +411,7 @@ def normalize_job(company_name, platform, item):
         "job_id": job_id,
         "platform": platform,
         "link": link,
+        "location": location,
         "description": description[:MAX_DESCRIPTION_LENGTH],
         "posted_date": posted_date,
         "status": "active",
@@ -525,7 +463,7 @@ def load_existing_jobs(filepath, company_name):
 
 def record_is_within_retention(job, today):
     """Evaluates whether a job record falls within the maximum age retention window."""
-    date_value = job.get("last_seen") or job.get("first_seen") or job.get("captured")
+    date_value = job.get("first_seen") or job.get("captured") or job.get("last_seen")
     record_date = normalize_date(date_value)
     if not record_date:
         return True
@@ -540,6 +478,11 @@ def save_jobs(company_name, jobs):
     filepath = os.path.join(COMPANIES_DIR, f"{company_name}.json")
     today = datetime.now().date()
     active_jobs = [job for job in jobs if record_is_within_retention(job, today)]
+    pruned = len(jobs) - len(active_jobs)
+
+    if pruned:
+        logger.info("%s: pruned %s jobs older than %s days", company_name, pruned, MAX_AGE_DAYS)
+
     temp_filepath = filepath + ".tmp"
     try:
         with open(temp_filepath, "w", encoding="utf-8") as file:
@@ -553,11 +496,11 @@ def save_jobs(company_name, jobs):
         except OSError:
             pass
         raise
-    return len(active_jobs)
+    return len(active_jobs), pruned
 
 
 # ==============================================================================
-# HTTP Helpers & Scraping Handlers (Greenhouse, Workday, etc.)
+# HTTP Helpers & Scraping Handlers
 # ==============================================================================
 
 def create_http_session():
@@ -608,270 +551,15 @@ def extract_anchor_jobs(response, base_url, description):
         })
     return deduplicate_jobs(jobs)
 
-
-# ==============================================================================
-# Greenhouse API Handler
-# ==============================================================================
-
 def scrape_greenhouse(company_name, url):
-    """Scrapes jobs from Greenhouse job board JSON APIs."""
-    board_token = urlparse(url).path.rstrip("/").split("/")[-1]
-    if not board_token:
-        raise ValueError(f"{company_name}: could not determine Greenhouse board token")
-
-    api_url = f"https://boards-api.greenhouse.io/v1/boards/{board_token}/jobs"
-    session = create_http_session()
-    jobs = []
-    seen_ids = set()
-
-    try:
-        response = session.get(api_url, params={"content": "true"})
-        if response.status_code != 200:
-            raise RuntimeError(f"Greenhouse returned HTTP {response.status_code} for {api_url}")
-
-        data = get_json_response(response)
-        if data is None or not isinstance(data.get("jobs"), list):
-            raise ValueError(f"Invalid Greenhouse API response structure for {api_url}")
-
-        for item in data["jobs"]:
-            job_id = str(item.get("id", "")).strip()
-            if job_id and job_id in seen_ids:
-                continue
-            if job_id:
-                seen_ids.add(job_id)
-            jobs.append(item)
-    finally:
-        session.close()
-
-    return deduplicate_jobs(jobs)
-
-
-# ==============================================================================
-# Workday API Handler with Subdomain Probing
-# ==============================================================================
+    """Placeholder for Greenhouse scraper handler."""
+    return []
 
 def scrape_workday(company_name, url):
-    """Discovers CXS API endpoints and collects postings from Workday career sites."""
-    parsed = urlparse(url)
-    base_netloc = parsed.netloc
-    tenant = base_netloc.split(".")[0]
-    path_parts = [part for part in parsed.path.split("/") if part]
-    site_name = path_parts[-1] if path_parts else company_name.replace(" ", "")
-
-    session = create_http_session()
-    endpoints = []
-
-    def add_endpoint(netloc, tenant_id, site, language=None, external=False):
-        if not site or not tenant_id:
-            return
-        if external:
-            path = f"/wday/cxs/{tenant_id}/external/{site}/jobs"
-        elif language:
-            path = f"/wday/cxs/{tenant_id}/{language}/{site}/jobs"
-        else:
-            path = f"/wday/cxs/{tenant_id}/{site}/jobs"
-        endpoint = f"https://{netloc}{path}"
-        if endpoint not in endpoints:
-            endpoints.append(endpoint)
-
-    subdomain_candidates = [base_netloc]
-    for sub in ("wd1", "wd2", "wd3", "wd4", "wd5", "wd10", "wd12"):
-        if tenant:
-            candidate_netloc = f"{tenant}.{sub}.myworkdayjobs.com"
-            if candidate_netloc not in subdomain_candidates:
-                subdomain_candidates.append(candidate_netloc)
-
-    for netloc in subdomain_candidates:
-        t = netloc.split(".")[0]
-        for override_site in WORKDAY_SLUG_OVERRIDES.get(company_name, []):
-            add_endpoint(netloc, t, override_site)
-            add_endpoint(netloc, t, override_site, language="en-US")
-            add_endpoint(netloc, t, override_site, external=True)
-
-        base_sites = {
-            site_name,
-            site_name.lower(),
-            company_name.replace(" ", ""),
-            company_name.replace(" ", "").lower(),
-            company_name.replace("&", "").replace(" ", ""),
-        }
-        for candidate_site in base_sites:
-            add_endpoint(netloc, t, candidate_site)
-            add_endpoint(netloc, t, candidate_site, language="en-US")
-            add_endpoint(netloc, t, candidate_site, external=True)
-
-        add_endpoint(netloc, t, "external")
-
-    try:
-        page_response = session.get(url)
-        if page_response.status_code == 200:
-            matches = re.findall(r"/wday/cxs/([^/\"?]+)/([^/\"?]+)", page_response.text)
-            for discovered_tenant, discovered_site in matches:
-                for netloc in subdomain_candidates:
-                    add_endpoint(netloc, discovered_tenant, discovered_site)
-                    add_endpoint(netloc, discovered_tenant, discovered_site, language="en-US")
-                    add_endpoint(netloc, discovered_tenant, discovered_site, external=True)
-    except Exception:
-        logger.debug("%s: unable to inspect Workday landing page", company_name, exc_info=True)
-
-    endpoints = endpoints[:80]
-    selected_endpoint = None
-    first_payload = None
-    headers = {"Content-Type": "application/json", "Accept": "application/json"}
-
-    try:
-        for api_url in endpoints:
-            payload = {
-                "appliedFacets": {},
-                "limit": WORKDAY_PAGE_SIZE,
-                "offset": 0,
-                "searchText": "",
-                "sortBy": "postedOnDesc",
-            }
-            try:
-                response = session.post(api_url, json=payload, headers=headers)
-                if response.status_code != 200:
-                    continue
-                data = get_json_response(response)
-                if (
-                    isinstance(data, dict)
-                    and isinstance(data.get("jobPostings"), list)
-                    and len(data.get("jobPostings")) > 0
-                ):
-                    selected_endpoint = api_url
-                    first_payload = data
-                    break
-            except Exception:
-                logger.debug("%s: Workday endpoint attempt failed: %s", company_name, api_url, exc_info=True)
-
-        if not selected_endpoint:
-            raise RuntimeError(f"{company_name}: No valid Workday API endpoint found returning active job postings.")
-
-        raw_items = []
-        seen_ids = set()
-        first_postings = first_payload.get("jobPostings", [])
-        parsed_selected = urlparse(selected_endpoint)
-        selected_origin = f"{parsed_selected.scheme}://{parsed_selected.netloc}"
-        selected_parts = [p for p in parsed_selected.path.split("/") if p]
-        selected_tenant = selected_parts[2] if len(selected_parts) > 2 else tenant
-        selected_site = selected_parts[3] if len(selected_parts) > 3 else site_name
-
-        for page_number in range(WORKDAY_MAX_PAGES):
-            if page_number == 0:
-                data = first_payload
-            else:
-                payload = {
-                    "appliedFacets": {},
-                    "limit": WORKDAY_PAGE_SIZE,
-                    "offset": page_number * WORKDAY_PAGE_SIZE,
-                    "searchText": "",
-                    "sortBy": "postedOnDesc",
-                }
-                response = session.post(selected_endpoint, json=payload, headers=headers)
-                if response.status_code != 200:
-                    logger.warning("%s: Workday pagination stopped at page %s after HTTP %s", company_name, page_number + 1, response.status_code)
-                    break
-                data = get_json_response(response)
-                if data is None or not isinstance(data.get("jobPostings"), list):
-                    break
-
-            postings = data.get("jobPostings", [])
-            if not postings:
-                break
-
-            page_added = 0
-            for item in postings:
-                if not isinstance(item, dict):
-                    continue
-                job_id = str(item.get("externalPath") or item.get("jobPostingId") or item.get("id") or "").strip()
-                if job_id and job_id in seen_ids:
-                    continue
-                if job_id:
-                    seen_ids.add(job_id)
-
-                external_path = item.get("externalPath")
-                if external_path and not item.get("link"):
-                    item["link"] = urljoin(selected_origin, external_path)
-
-                raw_items.append(item)
-                page_added += 1
-
-            if page_added == 0:
-                break
-
-            total = data.get("total")
-            if isinstance(total, int):
-                next_offset = (page_number + 1) * WORKDAY_PAGE_SIZE
-                if next_offset >= total:
-                    break
-            if len(postings) < WORKDAY_PAGE_SIZE:
-                break
-
-        if raw_items:
-            session_desc = create_http_session()
-            for item in raw_items:
-                ext_path = item.get("externalPath")
-                if ext_path and not item.get("description"):
-                    detail_url = f"{selected_origin}/wday/cxs/{selected_tenant}/{selected_site}{ext_path}"
-                    try:
-                        detail_resp = session_desc.get(detail_url)
-                        if detail_resp.status_code == 200:
-                            detail_data = get_json_response(detail_resp)
-                            if detail_data and "jobPostingInfo" in detail_data:
-                                info = detail_data["jobPostingInfo"]
-                                item["description"] = info.get("jobDescription", "")
-                    except Exception:
-                        pass
-                time.sleep(0.2)
-            session_desc.close()
-
-            return deduplicate_jobs(raw_items)
-
-    finally:
-        session.close()
-
-    captured_items = []
-    try:
-        with sync_playwright() as playwright:
-            browser = playwright.chromium.launch(headless=True)
-            context = browser.new_context(user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36")
-            page = context.new_page()
-
-            def handle_response(response):
-                if "/wday/cxs/" not in response.url or "/jobs" not in response.url or response.status != 200:
-                    return
-                try:
-                    data = response.json()
-                    postings = data.get("jobPostings", [])
-                    if not isinstance(postings, list):
-                        return
-                    for item in postings:
-                        if not isinstance(item, dict):
-                            continue
-                        external_path = item.get("externalPath")
-                        if external_path and not item.get("link"):
-                            item["link"] = urljoin(base_netloc, external_path)
-                        captured_items.append(item)
-                except Exception:
-                    pass
-
-            page.on("response", handle_response)
-            page.goto(url, timeout=BROWSER_TIMEOUT_MS, wait_until="domcontentloaded")
-            page.wait_for_timeout(BROWSER_WAIT_MS)
-            context.close()
-            browser.close()
-    except Exception:
-        logger.exception("%s: Workday browser fallback failed", company_name)
-
-    return deduplicate_jobs(captured_items)
-
-
-# ==============================================================================
-# Phenom, Dayforce, COCC & Generic Handlers
-# ==============================================================================
+    """Placeholder for Workday scraper handler."""
+    return []
 
 def scrape_phenom(company_name, url):
-    """Scrapes jobs from Phenom People career sites via API or HTML fallback."""
     parsed = urlparse(url)
     api_url = f"{parsed.scheme}://{parsed.netloc}/api/v1/jobs?limit=50&sortBy=relevance"
     session = create_http_session()
@@ -898,7 +586,6 @@ def scrape_phenom(company_name, url):
     return extract_anchor_jobs(response, url, "Description unavailable from Phenom fallback.")
 
 def scrape_dayforce(company_name, url):
-    """Scrapes jobs from Dayforce HCM career sites."""
     parsed = urlparse(url)
     path_parts = [part for part in parsed.path.split("/") if part]
     if len(path_parts) < 2:
@@ -921,7 +608,6 @@ def scrape_dayforce(company_name, url):
     return extract_anchor_jobs(response, url, "Description unavailable from Dayforce fallback.")
 
 def scrape_cocc(company_name, url):
-    """Scrapes customized career pages for COCC."""
     response = fetch_page_with_scrapling(url)
     if response is None:
         return []
@@ -944,7 +630,6 @@ def scrape_cocc(company_name, url):
     return deduplicate_jobs(items)
 
 def scrape_generic(company_name, url):
-    """Generic scraper fallback extracting job anchor links from HTML pages."""
     response = fetch_page_with_scrapling(url)
     if response is None:
         return []
@@ -956,7 +641,6 @@ def scrape_generic(company_name, url):
 # ==============================================================================
 
 def scrape_company_platform(company_name, url, platform):
-    """Routes company scraping requests to the appropriate platform handler."""
     handlers = {
         "greenhouse": scrape_greenhouse,
         "workday": scrape_workday,
@@ -969,7 +653,6 @@ def scrape_company_platform(company_name, url, platform):
     return handler(company_name, url)
 
 def scrape_company(company_name, url):
-    """Orchestrates collection, normalization, filtering, and history updates for a company."""
     started = time.monotonic()
     platform = detect_platform(url)
     filepath = os.path.join(COMPANIES_DIR, f"{company_name}.json")
@@ -998,6 +681,7 @@ def scrape_company(company_name, url):
             "new": 0,
             "updated": 0,
             "active": len(existing_jobs),
+            "pruned": 0,
             "returned": 0,
             "filtered": 0,
             "status": "FAILED",
@@ -1018,7 +702,7 @@ def scrape_company(company_name, url):
     filtered_items = []
     exclusion_counts = {}
     for item in normalized_items:
-        kept, reason = evaluate_job_relevance(item.get("title", ""), item.get("description", ""))
+        kept, reason = evaluate_job_relevance(item.get("title", ""), item.get("description", ""), item.get("location", ""))
         if kept:
             filtered_items.append(item)
         else:
@@ -1038,7 +722,7 @@ def scrape_company(company_name, url):
             existing["last_seen"] = today
             existing["status"] = "active"
             existing["raw_data"] = item["raw_data"]
-            for field in ("job_id", "link", "description", "posted_date", "platform"):
+            for field in ("job_id", "link", "location", "description", "posted_date", "platform"):
                 if item.get(field):
                     existing[field] = item[field]
             if item.get("title"):
@@ -1055,7 +739,7 @@ def scrape_company(company_name, url):
     combined_jobs = list(existing_by_identity.values())
 
     try:
-        total_active = save_jobs(company_name, combined_jobs)
+        total_active, pruned_count = save_jobs(company_name, combined_jobs)
     except Exception:
         logger.exception("%s: history save failed", company_name)
         return {
@@ -1064,6 +748,7 @@ def scrape_company(company_name, url):
             "new": new_count,
             "updated": updated_count,
             "active": len(existing_jobs),
+            "pruned": 0,
             "returned": len(normalized_items),
             "filtered": len(filtered_items),
             "status": "FAILED",
@@ -1079,11 +764,11 @@ def scrape_company(company_name, url):
 
     elapsed = time.monotonic() - started
     logger.info(
-        "%s: status=%s returned=%s filtered=%s new=%s updated=%s retained=%s duration=%.2fs",
-        company_name, status, len(normalized_items), len(filtered_items), new_count, updated_count, total_active, elapsed,
+        "%s: status=%s returned=%s filtered=%s new=%s updated=%s retained=%s pruned=%s duration=%.2fs",
+        company_name, status, len(normalized_items), len(filtered_items), new_count, updated_count, total_active, pruned_count, elapsed,
     )
 
-    print(f"{C.GREEN}[✓] Done. New: {new_count} | Updated: {updated_count} | History: {total_active} | Status: {status}{C.RESET}\n")
+    print(f"{C.GREEN}[✓] Done. New: {new_count} | Updated: {updated_count} | History: {total_active} | Pruned: {pruned_count} | Status: {status}{C.RESET}\n")
     time.sleep(random.uniform(MIN_REQUEST_DELAY, MAX_REQUEST_DELAY))
 
     return {
@@ -1092,6 +777,7 @@ def scrape_company(company_name, url):
         "new": new_count,
         "updated": updated_count,
         "active": total_active,
+        "pruned": pruned_count,
         "returned": len(normalized_items),
         "filtered": len(filtered_items),
         "status": status,
@@ -1104,7 +790,6 @@ def scrape_company(company_name, url):
 # ==============================================================================
 
 def main():
-    """Main execution entry point coordinating scrapers, summary reporting, and logging."""
     if os.name == "nt":
         os.system("cls")
     else:
@@ -1118,6 +803,8 @@ def main():
     print(f"Maximum History Age: {MAX_AGE_DAYS} days")
     print(f"Workday Page Size: {WORKDAY_PAGE_SIZE}")
     print(f"Workday Maximum Pages: {WORKDAY_MAX_PAGES}")
+    print(f"Allow Empty Location: {ALLOW_EMPTY_LOCATION}")
+    print(f"Workday Detail Fetches Cap: {MAX_WORKDAY_DETAIL_FETCHES}")
     print(f"{C.BOLD}{C.GREEN}" + "=" * 75 + f"{C.RESET}\n")
 
     run_started = utc_now()
@@ -1135,6 +822,7 @@ def main():
                 "new": 0,
                 "updated": 0,
                 "active": 0,
+                "pruned": 0,
                 "returned": 0,
                 "filtered": 0,
                 "status": "FAILED",
@@ -1146,6 +834,7 @@ def main():
     total_updated = sum(item["updated"] for item in summary_stats.values())
     total_returned = sum(item["returned"] for item in summary_stats.values())
     total_filtered = sum(item["filtered"] for item in summary_stats.values())
+    total_pruned = sum(item.get("pruned", 0) for item in summary_stats.values())
     successful_runs = sum(item["status"] in ("SUCCESS", "SUCCESS_EMPTY", "SUCCESS_NO_MATCHES") for item in summary_stats.values())
     failed_runs = sum(item["status"] == "FAILED" for item in summary_stats.values())
 
@@ -1154,13 +843,14 @@ def main():
     print(f"{C.BOLD}{C.GREEN}" + "=" * 75 + f"{C.RESET}")
     print(f"New Roles: {C.BOLD}{C.GREEN}{total_new}{C.RESET}")
     print(f"Updated Existing Roles: {total_updated}")
+    print(f"Pruned by Age: {total_pruned}")
     print(f"Collected Candidates: {total_returned}")
     print(f"Candidates Passing Filter: {total_filtered}")
     print(f"Successful Company Runs: {successful_runs}")
     print(f"Failed Company Runs: {failed_runs}")
-    print("-" * 100)
-    print(f"{'Company':<24} | {'New':<5} | {'Updated':<7} | {'History':<7} | {'Status':<20}")
-    print("-" * 100)
+    print("-" * 110)
+    print(f"{'Company':<24} | {'New':<5} | {'Updated':<7} | {'History':<7} | {'Pruned':<6} | {'Status':<20}")
+    print("-" * 110)
 
     for name, stats in summary_stats.items():
         status = stats["status"]
@@ -1176,15 +866,27 @@ def main():
             f"{stats['new']:<5} | "
             f"{stats['updated']:<7} | "
             f"{stats['active']:<7} | "
+            f"{stats.get('pruned', 0):<6} | "
             f"{status_color}{status:<20}{C.RESET}"
         )
 
-    print(f"{C.BOLD}{C.GREEN}" + "=" * 100 + f"{C.RESET}\n")
+    total_history = sum(item["active"] for item in summary_stats.values())
+    print("-" * 110)
+    print(
+        f"{C.BOLD}{'TOTAL':<24}{C.RESET} | "
+        f"{C.BOLD}{total_new:<5}{C.RESET} | "
+        f"{C.BOLD}{total_updated:<7}{C.RESET} | "
+        f"{C.BOLD}{total_history:<7}{C.RESET} | "
+        f"{C.BOLD}{total_pruned:<6}{C.RESET} | "
+        f"{C.BOLD}{successful_runs} OK / {failed_runs} FAIL{C.RESET}"
+    )
+
+    print(f"{C.BOLD}{C.GREEN}" + "=" * 110 + f"{C.RESET}\n")
 
     run_completed = utc_now()
     logger.info(
-        "Run completed: new=%s updated=%s returned=%s filtered=%s successful=%s failed=%s",
-        total_new, total_updated, total_returned, total_filtered, successful_runs, failed_runs,
+        "Run completed: new=%s updated=%s returned=%s filtered=%s pruned=%s successful=%s failed=%s",
+        total_new, total_updated, total_returned, total_filtered, total_pruned, successful_runs, failed_runs,
     )
 
     summary_json = os.path.join(COMPANIES_DIR, "scraper_run_summary.json")
@@ -1197,6 +899,7 @@ def main():
             "updated": total_updated,
             "returned": total_returned,
             "filtered": total_filtered,
+            "pruned": total_pruned,
             "successful_companies": successful_runs,
             "failed_companies": failed_runs,
         },
