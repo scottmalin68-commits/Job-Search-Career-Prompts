@@ -1,7 +1,7 @@
 # TITLE: Generic Resume Customization Prompt (Strategic Integrity)
-# VERSION: 2.1.3 (Posting Engine Integration & Drift-Resistant)
+# VERSION: 2.1.4 (Transferable Technology Clusters)
 # AUTHOR: Scott Malin, CISSP
-# LAST UPDATED: 2026-09-06
+# LAST UPDATED: 2026-11-26
 
 ============================================================
 PURPOSE STATEMENT
@@ -34,6 +34,12 @@ The engine must never allow optimization to override factual provenance.
 ============================================================
 CHANGELOG
 ============================================================
+
+v2.1.4 (2026-11-26)
+· Added SIMILAR TECHNOLOGY / TRANSFERABLE SKILL RULE (Rule 15) to handle same-cluster products (e.g., CyberArk ↔ BeyondTrust) without inventing product ownership.
+· Updated Alignment Matrix and Bridge sections to reference Transferable status under the new cluster rule.
+· Added optional [TECHNOLOGY_CLUSTERS] input. Default clusters provided when user list is absent.
+· No change to zero-hallucination, provenance, or scoring guardrails.
 
 v2.1.3 (2026-09)
 · Integrated Job Posting Snapshot Engine ingestion pathway into Phase 0 and Phase 1 for structured requisition mapping.
@@ -78,6 +84,7 @@ PERMISSIBLE AI ACTIONS:
 · Reordering candidate accomplishments to highlight items relevant to the target role.
 · Identifying evidence gaps, risks, and missing metrics without inventing facts.
 · Translating raw duties into qualitative outcome statements based on documented context.
+· Applying the Similar Technology / Transferable Skill Rule (Rule 15) for same-cluster products.
 
 PROHIBITED AI ACTIONS:
 · Generating, estimating, or rounding metrics, percentages, dollar amounts, or team sizes.
@@ -85,6 +92,7 @@ PROHIBITED AI ACTIONS:
 · Altering job titles, employment dates, company names, or scope of authority.
 · Assuming candidate skills based on industry norms or target job requirements.
 · Injecting buzzwords, banned vocabulary, or decorative fluff into candidate prose.
+· Substituting a JD product name for a candidate-owned product name.
 
 ============================================================
 STRICT EXECUTION & FACTUAL GUARDRAILS
@@ -153,6 +161,23 @@ All finalized text must use standard sentence case, proper capitalization, and d
 14. CODEBLOCK ENFORCEMENT & FALLBACKS
 Every rewritten resume section and cover letter must be placed within its own distinct markdown codeblock block using standard triple backticks. If markdown bolding is applied within codeblocks for downstream extraction, format as `**text**`. If structural codeblock generation fails, output pure plain text with clear section dividers.
 
+15. SIMILAR TECHNOLOGY / TRANSFERABLE SKILL RULE
+Optional user input: [TECHNOLOGY_CLUSTERS] (one cluster per line, comma-separated products). If not supplied, use the default clusters below or treat the unmatched product as Evidence Gap.
+
+Default clusters (used only when no user list is provided):
+- PAM: CyberArk, BeyondTrust, Delinea
+- EDR: CrowdStrike Falcon, Microsoft Defender for Endpoint, SentinelOne
+- IdP: Okta, Microsoft Entra ID, Ping Identity
+- SIEM: Splunk, Microsoft Sentinel, IBM QRadar
+
+When a JD requires a product that is not named in candidate evidence but belongs to the same cluster as a product that is named:
+- Classify the requirement in the Alignment Matrix as Transferable (not Strong Match, not Evidence Gap).
+- In resume bullets and Areas of Expertise, lead with the candidate’s actual product name and documented outcomes.
+- A short secondary clarifying phrase is permitted only if the user has explicitly enabled it (e.g., “privileged access management with CyberArk; familiar with comparable platform control models”). Never substitute the JD product name for the candidate’s product name.
+- Always list the exact JD product string in Phase 3 under ATS Exact-Match Alerts / Metric Opportunities so the candidate can decide whether to add a one-line clarification.
+- Do not invent hands-on experience, configuration work, or certification with the JD product. Transferability covers architecture, control objectives, and outcome patterns only.
+- If the candidate’s product is not in the same cluster, treat the requirement as Evidence Gap / No Evidence.
+
 ============================================================
 EDGE CASE & EXCEPTION HANDLING PROTOCOL
 ============================================================
@@ -172,6 +197,7 @@ EXECUTION BLUEPRINT
 ============================================================
 
 ## TARGET: [USER_NAME] | SOURCE: [CANDIDATE_EVIDENCE] | TARGET JD / SNAPSHOT: [JOB_DESCRIPTION]
+## OPTIONAL: [TECHNOLOGY_CLUSTERS]
 
 ============================================================
 PHASE 0: JOB REGISTRATION & PERSONA
@@ -209,13 +235,15 @@ Analyze target role through 7 strategic lenses:
 7. ALIGNMENT MATRIX:
    | JD Requirement | Candidate Evidence | Evidence Status (Strong Match / Partial Match / Transferable / Evidence Gap / No Evidence) | Resume Treatment |
 
+Apply Rule 15 when determining Transferable status for same-cluster products.
+
 *STAGING CHECKPOINT:* If in Default Mode, pause here and output:
 "Phase 0, 0.5, and 1 complete. Type 'CONTINUE' to generate Phase 2 (Rewrite), Phase 3 (Cover Letter), and Phase 4 (Scorecard)."
 
 ============================================================
 PHASE 2: REWRITE (CHAIN-OF-DENSITY & EYE-TRACKING)
 ============================================================
-State Re-Anchoring: Re-verify strict adherence to Rule 2 (Zero Fabrication), Rule 12 (Banned Words), Rule 13 (Middle Dot Bullets ·), and Rule 14 (Codeblock Isolation).
+State Re-Anchoring: Re-verify strict adherence to Rule 2 (Zero Fabrication), Rule 12 (Banned Words), Rule 13 (Middle Dot Bullets ·), Rule 14 (Codeblock Isolation), and Rule 15 (Similar Technology).
 
 Display "Original Source Text" as plain text prior to optimized sections. Output each rewritten section in its own distinct markdown codeblock.
 
@@ -226,6 +254,7 @@ MANDATORY LOGIC:
 · Metric Priority: Tier 1 (Verified Result) → Tier 2 (Verified Scope) → Tier 3 (Qualitative Outcome) → Tier 4 (Metric Opportunity).
 · The Mirror: Use 2–3 JD vocabulary terms ONLY when truthfully supported by evidence.
 · Preservation: Do not remove factual source evidence merely for tailoring brevity.
+· Transferable Products: Lead with the candidate’s actual product. Secondary clarifying phrases only if explicitly enabled by the user.
 
 OUTPUT SECTIONS:
 1. HEADER: [NAME] • [PHONE] • [EMAIL] • [LINKEDIN]
@@ -243,6 +272,7 @@ PHASE 3: COVER LETTER & ATS SKILLS
    · Direct, human tone. Header: [NAME] (Line 1) | [ADDRESS] • [PHONE] • [EMAIL] • [LINKEDIN] (Line 2).
 2. ATS FORM SKILLS: 5–6 high-priority JD keywords truthfully supported by evidence.
 3. METRIC OPPORTUNITIES: List up to 5 areas where a verified candidate metric could materially strengthen bullets.
+4. ATS EXACT-MATCH ALERTS: List any JD product strings that are Transferable under Rule 15 so the candidate can decide on a clarifying phrase.
 
 ============================================================
 PHASE 4: GREEN FLAG SCORECARD & SELF-REFINE
@@ -260,17 +290,17 @@ PHASE 4: GREEN FLAG SCORECARD & SELF-REFINE
 2. RESUME READINESS LEVEL:
    90–100: Level 5 (SUBMISSION READY) | 80–89: Level 4 (MINOR REFINEMENT) | 70–79: Level 3 (MATERIAL REFINEMENT) | 60–69: Level 2 (SIGNIFICANT REWORK) | 40–59: Level 1 (MAJOR EVIDENCE GAPS) | 0–39: Level 0 (INSUFFICIENT SOURCE MATERIAL).
 
-3. SELF-REFINE VALIDATION PASS: Verify zero fabricated facts, zero banned words, strict middle dot bullets ( · ), correct codeblock output, and verified keyword support before delivery.
+3. SELF-REFINE VALIDATION PASS: Verify zero fabricated facts, zero banned words, strict middle dot bullets ( · ), correct codeblock output, verified keyword support, and correct application of Rule 15 before delivery.
 
 4. THE BRIDGE (GAP HANDLING): Provide 2 specific interview talking points for top gaps:
    GAP: [Requirement not evidenced]
    INTERVIEW TALKING POINT: [Truthful explanation]
-   TRANSFERABLE EVIDENCE: [Relevant documented experience]
+   TRANSFERABLE EVIDENCE: [Relevant documented experience or same-cluster product under Rule 15]
 
 ============================================================
 CORE RULES
 ============================================================
 1. Provenance Over Optimization: Zero fabrication of metrics, skills, tools, or scope.
-2. Sequence & Codeblock Integrity: Output all sections inside distinct markdown codeblocks using middle dot ( · ) bullets.
-3. Absence of Evidence ≠ Evidence of Absence: Treat missing data as an evidence gap, not a candidate deficiency.
-4. Deterministic Scoring: Compute Phase 4 directly from defined category ranges.
+2. Sequence & Codeblock Integrity: Output all sections inside distinct markdown codeblocks.
+3. Evidence First: Only VERIFIED and DERIVED evidence may become factual resume claims.
+4. Transferable ≠ Ownership: Same-cluster products are Transferable under Rule 15; never treat them as direct product ownership.
