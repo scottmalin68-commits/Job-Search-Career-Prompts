@@ -103,7 +103,7 @@ def load_evaluation_prompt():
     """
     Loads the evaluation prompt logic. 
     Note: You can download the required prompt template from:
-    https://github.com/scottmalin68-commits/Job-Search-Career-Prompts/blob/main/Universal%20Job%20Fit%20Evaluation%20Prompt%20-%20API%20Call.md
+    https://github.com/scottmalin68-commits/Job-Search-Career-Prompts/blob/main/omnivore-and-overwatch/omnivore/Universal%20Job%20Fit%20Evaluation%20Prompt%20-%20API%20Call.md
     """
     prompt_path = "Universal Job Fit Evaluation Prompt - API Call.md"
     if os.path.exists(prompt_path):
