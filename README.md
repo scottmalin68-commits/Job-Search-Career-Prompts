@@ -130,8 +130,8 @@ Supporting tools (red-flag analyzer, Job Posting Snapshot & Preservation Engine,
 ## 🔍 Job Search, Intelligence & Risk Analysis
 - **Job Posting Intelligence Engine - JSON Branch.md** *(featured — dense JSON intel + X-Ray blueprints + GO/HOLD/NO_GO)*
 - **The Unified Posting Investigation Engine - JSOM.md** *(featured — modular OSINT investigation)*
-- AI Job Scout & Fit Evaluator.md / Universal Job Fit Evaluation Prompt.md / Universal Job Fit Evaluation Prompt - API Call.md *(v1.8.0 — Fit Rating for script parsing)*
-- **Omnivore direct company boards** — Job Board Target.md, Job Board Scraper.py (v1.6.1), Job Fit Evaluator.py (v1.6.0, local Ollama). Greenhouse and Workday have dedicated parsers; other boards fall back to link harvest.
+- AI Job Scout & Fit Evaluator.md / Universal Job Fit Evaluation Prompt.md / [omnivore-and-overwatch/omnivore/Universal Job Fit Evaluation Prompt - API Call.md](omnivore-and-overwatch/omnivore/Universal%20Job%20Fit%20Evaluation%20Prompt%20-%20API%20Call.md) *(v1.8.0 — Fit Rating for script parsing)*
+- **Omnivore direct company boards** — now in [omnivore-and-overwatch/omnivore/](omnivore-and-overwatch/omnivore/) (Job Board Target.md, Job Board Scraper.py (v1.6.1), Job Fit Evaluator.py (v1.6.0, local Ollama)). Greenhouse and Workday have dedicated parsers; other boards fall back to link harvest.
 - Job posting red flag analyser.md
 - Job Posting Snapshot & Preservation Engine.md + Usage Examples + Major Platforms + Create-New-Posting-File.ps1
 - Dead Job Posting Recovery Engine.md
@@ -174,9 +174,9 @@ Supporting tools (red-flag analyzer, Job Posting Snapshot & Preservation Engine,
 - Career Calibration Engine.md / Opportunity Intelligence & Positioning Engine.md
 - Hiring Intent Intelligence Engine.md / Hiring Manager KPI Mapper.md / Hiring Manager Detective.md
 - Competency Signal Fit Engine.md / The T-chart alignment engine.md
-- **OverWatch suite** (Nexus Blueprint Engine, Hunt Protocol Execution Engine.ps1, Action Report Engine, Dork Optimization, Merge Reports)
-- **Omnivore suite** (Job Board Target.md, Job Board Scraper.py, Job Fit Evaluator.py — direct career-page scrape and local fit scoring)
-- Invoke-JobSearchQueries.ps1 and other PowerShell helpers
+- **OverWatch suite** — now in [omnivore-and-overwatch/overwatch/](omnivore-and-overwatch/overwatch/) (Nexus Blueprint Engine, Hunt Protocol Execution Engine.ps1, Action Report Engine, Dork Optimization, Merge Reports)
+- **Omnivore suite** — now in [omnivore-and-overwatch/omnivore/](omnivore-and-overwatch/omnivore/) (Job Board Target.md, Job Board Scraper.py, Job Fit Evaluator.py — direct career-page scrape and local fit scoring)
+- [omnivore-and-overwatch/overwatch/Invoke-JobSearchQueries.ps1](omnivore-and-overwatch/overwatch/Invoke-JobSearchQueries.ps1) and other PowerShell helpers
 - Job_Seekers_Playbook_v2.2.docx *(map of the library; synced 2026-10-06)*
 
 ## 🎯 Quick Wins
