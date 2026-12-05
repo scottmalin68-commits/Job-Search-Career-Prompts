@@ -122,7 +122,7 @@ Supporting tools (red-flag analyzer, Job Posting Snapshot & Preservation Engine,
 - Resume Redline 4.1 Prompt.md / Resume Quality Reviewer – Green Flag Edition.md
 - ATS Resume Scanner Simulator.md / Talent Portal Resume Optimization Engine.md / Quick Resume Scan Simulation.md
 - Proof-of-Work Extractor – 3 Bullet Generator.md / First-Pass Impact Optimizer.md
-- ATS Parse-Aware Optimization Layer.md / JSON → Canonical Markdown Profile Generator.md
+- ATS Parse-Aware Optimization Layer.md / [LinkedIn/JSON → Canonical Markdown Profile Generator.md](LinkedIn/JSON%20%E2%86%92%20Canonical%20Markdown%20Profile%20Generator.md)
 - Cover Letter Quality Reviewer – Green Flag Edition.md
 - CV Landmines.md
 - The career landing page engine.md + Operational Guide
