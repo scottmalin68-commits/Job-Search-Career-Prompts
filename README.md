@@ -159,11 +159,11 @@ Supporting tools (red-flag analyzer, Job Posting Snapshot & Preservation Engine,
 - Competency Signal Fit Engine.md
 
 ## 🔗 LinkedIn & Networking
-- LinkedIn Profile Surgeon.md / Positioning Interview.md / Summary Crafting Prompt.md
-- LinkedIn ↔ Resume Conflict Checker.md / LinkedIn Canonical Mirror Engine.md
-- LinkedIn Connection Request Note Generator.md / Hiring Manager Outreach Engine.md / Mentor Recommendation Outreach Generator.md
-- Contacts Collector.md / Reference Auditor & Formatter.md / LinkedIn Referral & Investigative Engine.md
-- LinkedIn Authority Signal Engine.md / LinkedIn Headhunter Tuning prompt.md / LinkedIn Profile Imitation Analyser.md
+- [LinkedIn/LinkedIn Profile Surgeon.md](LinkedIn/LinkedIn%20Profile%20Surgeon.md) / [LinkedIn/LinkedIn Profile Positioning Interview.md](LinkedIn/LinkedIn%20Profile%20Positioning%20Interview.md) / [LinkedIn/LinkedIn Summary Crafting Prompt.md](LinkedIn/LinkedIn%20Summary%20Crafting%20Prompt.md)
+- [LinkedIn/LinkedIn ↔ Resume Conflict Checker.md](LinkedIn/LinkedIn%20%E2%86%94%20Resume%20Conflict%20Checker.md) / [LinkedIn/LinkedIn Canonical Mirror Engine.md](LinkedIn/LinkedIn%20Canonical%20Mirror%20Engine.md)
+- [LinkedIn/LinkedIn Connection Request Note Generator.md](LinkedIn/LinkedIn%20Connection%20Request%20Note%20Generator.md) / Hiring Manager Outreach Engine.md / Mentor Recommendation Outreach Generator.md
+- Contacts Collector.md / Reference Auditor & Formatter.md / [LinkedIn/LinkedIn Referral & Investigative Engine.md](LinkedIn/LinkedIn%20Referral%20%26%20Investigative%20Engine.md)
+- [LinkedIn/LinkedIn Authority Signal Engine.md](LinkedIn/LinkedIn%20Authority%20Signal%20Engine.md) / [LinkedIn/LinkedIn Headhunter Tuning prompt.md](LinkedIn/LinkedIn%20Headhunter%20Tuning%20prompt.md) / [LinkedIn/LinkedIn Profile Imitation Analyser.md](LinkedIn/LinkedIn%20Profile%20Imitation%20Analyser.md)
 
 ## 💼 Negotiation, Resilience & Closing
 - Safe Offer Negotiation Assistant.md
