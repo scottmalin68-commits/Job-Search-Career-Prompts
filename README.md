@@ -61,6 +61,22 @@ A selection of tools that illustrate the repository's different approaches. Vers
 - **[CV Landmines](CV%20Landmines.md)** (**1.1.3**) — Adversarial quality checks for potential weaknesses and inconsistencies in resumes and related materials.
 - **[Professional Identity Discovery Engine](Professional%20Identity%20Discovery%20Engine.md)** and **[Technology Depth Discovery Engine](Technology%20Depth%20Discovery%20Engine.md)** — Evidence-based career narrative and technology-proficiency analysis.
 
+## Showcase & Demonstrations
+
+The following companion pages provide an introduction to selected prompts, including their intended workflows, capabilities, examples, and usage guidance. The GitHub repository remains the authoritative source for the prompt files and their current versions.
+
+### Job Discovery and Investigation
+- [Job Posting Intelligence Engine](https://sites.google.com/view/job-posting-intel-engine/home) — Structured job-posting analysis and evaluation.
+- [Hiring Manager Detective](https://sites.google.com/view/hiringmanagerdetective/home) — Research and analysis of hiring contacts.
+
+### Resume Preparation and Screening
+- [Resume Customization Prompt](https://sites.google.com/view/resume-customization-prompt/home) — Evidence-based resume customization.
+- [ATS Resume Scanner Simulator](https://sites.google.com/view/ats-resume-scanner-simulator/home) — Resume screening and ATS-oriented evaluation.
+
+### Interview Preparation
+- [Interview Confidence & Fit](https://sites.google.com/view/interview-confidence-fit/home) — Interview preparation and candidate-role alignment.
+- [Pre-Interview Quick Reference](https://sites.google.com/view/pre-interviewquickref/home) — Preparation of concise interview reference material.
+
 ## Core career-data workflow
 
 <p align="center">
