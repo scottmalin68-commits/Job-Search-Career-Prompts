@@ -1,231 +1,202 @@
 <p align="center">
-  <img src="BANNER_Job-Search-Career-Prompts.png" width="85%" alt="Job Search Career Prompts Banner">
+  <img src="BANNER_Job-Search-Career-Prompts.png" width="85%" alt="Job Search and Career Prompts banner">
 </p>
 
-<h1 align="center">Job Search & Career Development Prompt Library</h1>
-<h3 align="center">By Scott Malin — Cybersecurity & Automation Architect</h3>
+<h1 align="center">Job Search & Career Development</h1>
+<h3 align="center">Prompts, Intelligence Tools & Automation</h3>
+<h3 align="center">By Scott Malin — Cybersecurity & Automation</h3>
 
 <p align="center">
-A curated, security-minded collection of AI-powered prompts and automation tools that help professionals build accurate, consistent, and high-impact career materials — turning structured thinking into real-world wins.
+A collection of practical prompts, structured workflows, and automation tools for making job-search and career decisions with better evidence, consistency, and control.
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Last_Updated-2026--10--06-blue?style=for-the-badge">
   <img src="https://img.shields.io/badge/License-MIT-green?style=for-the-badge">
-  <img src="https://img.shields.io/badge/Category-Career_Development-purple?style=for-the-badge">
-  <img src="https://img.shields.io/badge/Type-AI_Frameworks_+_Automation-orange?style=for-the-badge">
+  <img src="https://img.shields.io/badge/Focus-Career_Intelligence-purple?style=for-the-badge">
+  <img src="https://img.shields.io/badge/Includes-Prompts_+_Automation-orange?style=for-the-badge">
 </p>
 
 ---
 
-### Support the Work
+## About this repository
 
-These prompts and tools are free and open source. If they help you, optional donations are appreciated and help support continued development.
+This repository brings together tools for different stages of a job search and longer-term career development. It includes individual prompts, multi-step analysis engines, structured-data workflows, and local automation.
 
-[![Patreon](https://img.shields.io/badge/Support-Patreon-orange?style=for-the-badge&logo=patreon)](https://patreon.com/ScottMalin68)
+The intended audience includes job seekers, experienced professionals evaluating a career move, and people who want a more systematic way to organize career information and assess opportunities.
 
----
+You do not need to adopt the entire workflow. Most resources can be used independently, while others are designed to work together.
 
-### Next Project: Application Commander
+## Guiding principles
 
-Application Commander is a local-first, AI-assisted job-search and application management system currently in planning.
+The tools are built around a few consistent ideas:
 
-It is designed to import and organize the structured outputs from tools in this repository (job-fit evaluations, posting intelligence, company research, etc.), then track opportunities, applications, contacts, interviews, follow-ups, and history in one place — while preserving original artifacts and keeping data under local control.
+- **Evidence before claims:** Career materials should be grounded in documented experience, not invented achievements or inflated proficiency.
+- **Traceability:** Keep source information distinct from analysis, interpretation, and generated content.
+- **Useful structure:** Use repeatable workflows and structured outputs where they make results easier to review, compare, or automate.
+- **Decision support, not decision replacement:** Analysis can identify signals, gaps, and risks; the person using it remains responsible for the decision.
+- **Security-minded handling:** Treat job postings, employer information, personal career data, and model inputs with appropriate care.
 
-The project remains in the architecture and requirements phase. No application code has been written yet.
+The goal is not to game hiring systems. It is to help people present their actual experience clearly and make more informed career decisions.
 
----
+## Featured tools
 
-### Integrity & Security-First Philosophy
+A selection of tools that illustrate the repository's different approaches. Versions are shown where they are defined in the source files.
 
-As a cybersecurity architect, I approach career materials the same way I approach systems: **governance-grade accuracy, zero tolerance for fabrication, and proactive risk detection**.
+### Job discovery and posting intelligence
 
-- **No hallucinations or exaggeration** — every prompt enforces a "single source of truth" built from your verified experience.
-- **Creative yet disciplined automation** — custom workflows, pressure-tested interview sims, dead-post recovery, and deep intel engines turn scattered data into defensible narratives.
-- **Security mindset in action** — red-flag analyzers for postings, response decoders for vague feedback, and integrity checks mirror defensive engineering principles.
-- **Outcome focused** — these tools have helped surface real impact, reframe senior value, survive high-pressure interviews, and land roles by staying 100% authentic.
+- **[Omnivore — direct job-board collection and evaluation](omnivore-and-overwatch/omnivore/)** — Local Python tooling for collecting postings from company career sites and evaluating captured opportunities. The folder includes the scraper, target/keyword generator, evaluator, configuration, and install guide. Current source versions: scraper **1.8.11**, target generator **1.2.0**, evaluator **1.9.12**.
+- **[Job Posting Intelligence Engine — JSON Branch](Job%20Posting%20Intelligence%20Engine%20-%20JSON%20Branch.md)** (**2.1.10**) — Structured analysis of a posting, including role fit, evidence quality, technical requirements, risk signals, and a machine-readable result.
+- **[Job Posting Snapshot & Preservation Engine](Job%20Posting%20Snapshot%20%26%20Preservation%20Engine.md)** — Supports retaining a record of a posting and its source details for later review.
 
-This isn't about gaming recruiters — it's about building a **personal career OS** that scales reliably and reflects true capability.
+### Employer research and candidate fit
 
----
+- **[Unified Posting Investigation Engine — JSON](The%20Unified%20Posting%20Investigation%20Engine%20-%20JSON.md)** (**1.4.1**) — A modular investigation workflow for examining employer and posting signals.
+- **[Competency Signal Fit Engine](Competency%20Signal%20Fit%20Engine.md)** (**1.4.3**) — Evidence-weighted comparison of a candidate's documented competencies with role requirements.
+- **[Universal Job Fit Evaluation Prompt](Universal%20Job%20Fit%20Evaluation%20Prompt.md)** — General-purpose job-fit evaluation, with separate JSON and API-oriented variants also available in the repository.
 
-# ⭐ Featured Prompts (September 2026)
+### Interview preparation and career materials
 
-### **Job Posting Intelligence Engine – JSON Branch** (v2.1.0)
-High-density, evidence-tagged analysis of any job posting. Outputs a strict, machine-readable JSON payload covering fit, tech stack, culture signals, risk surface, compensation intelligence, X-Ray blueprints, and a GO / HOLD / NO_GO verdict. v2.1.0 adds defined `RESOLVED_SILO` / `RESOLVED_ALT_TITLE` logic, a 30% scrape-quality floor, technical-fit NO_GO at ≤29, and a shared Pillar J risk scan.
+- **[OSINT JSON → Interview Prep Renderer](OSINT%20JSON%20-%20Interview%20Prep%20Renderer.md)** (**1.3.1**) — Converts investigation findings and candidate context into a concise interview-preparation brief.
+- **[The Final Questions](interview_tools/The%20Final%20Questions.md)** (**1.2.1**) — Produces role-appropriate questions for the end of an interview.
+- **[CV Landmines](CV%20Landmines.md)** (**1.1.3**) — Adversarial quality checks for potential weaknesses and inconsistencies in resumes and related materials.
+- **[Professional Identity Discovery Engine](Professional%20Identity%20Discovery%20Engine.md)** and **[Technology Depth Discovery Engine](Technology%20Depth%20Discovery%20Engine.md)** — Evidence-based career narrative and technology-proficiency analysis.
 
-### **The Final Questions** (v1.2.1)
-Generates role-appropriate questions a candidate can ask at the end of an interview. Adapts to recruiter, hiring manager, technical, peer, executive, panel, or unknown. Includes the 3-month decision-confidence and insider-hindsight frameworks, sparse-input protocol, and a spoken-length quality gate. New in September 2026.
-
-### **Competency Signal Fit Engine** (v1.4.3)
-Bidirectional, evidence-weighted fit analysis that treats resumes and postings as competency vectors. Produces transparent scoring (S_base / P_gap / B_over / D_conf) plus tactical encounter blueprints. v1.4.3 hardens garbage/jailbreak handling and long-thread output locks.
-
-### **Unified Posting Investigation Engine (JSOM)** (v1.3.1)
-Modular OSINT investigation that evaluates legitimacy, hiring intent, culture reality, positioning strategy, and final arbitration in a single structured JSON report.
-
-### **OSINT JSON → Interview Prep Renderer** (v1.3.1)
-Fatigue-first converter that turns investigation JSON + candidate profile into a scannable one-page interview brief with deterministic Apply / Light Apply / Skip recommendations.
-
-### **CV Landmines** (v1.1.2) · **Professional Identity Discovery Engine** (v1.1.2) · **Technology Depth Discovery Engine** (v1.1.2)
-Adversarial resume QA, evidence-based identity/narrative synthesis, and a proficiency matrix derived from documented experience — not self-ratings.
-
-Latest five-prompt write-up: [Discussions #6](https://github.com/scottmalin68-commits/Job-Search-Career-Prompts/discussions/6)
-
----
-
-# 🚀 Core Career Data Workflow
+## Core career-data workflow
 
 <p align="center">
-  <img src="Workflow.png" width="85%" alt="Career Data Workflow Banner">
+  <img src="Workflow.png" width="85%" alt="Core career data workflow">
 </p>
 
-A repeatable system to capture, govern, and amplify accomplishments — solving the #1 cause of inconsistent AI-assisted job materials: incomplete or untrusted personal data.
+A recurring theme across the repository is the value of maintaining a reliable source of career information before generating resumes, interview materials, or fit assessments.
 
-1. **Career Interview Data Collector** → Structured capture of responsibilities, wins, metrics, tools, leadership, STAR stories.
-2. **Master Skills & Experience Summary Generator** → Authoritative Markdown "single source of truth" — hallucination-resistant foundation for all outputs.
-3. **Career Data Enhancer** + **Master_Summary_Maintenance_Engine** → Surface overlooked achievements and keep the source of truth current.
+1. **Capture:** [Career Interview Data Collector](Career%20Interview%20Data%20Collector.md) gathers responsibilities, accomplishments, metrics, tools, leadership examples, and interview stories.
+2. **Consolidate:** [Master Skills & Experience Summary Generator](Master%20Skills%20%26%20Experience%20Summary%20Generator.md) organizes that information into a reusable career reference.
+3. **Maintain and improve:** [Career Data Enhancer](Career%20Data%20Enhancer.md) and [Master Summary Maintenance Engine](Master_Summary_Maintenance_Engine.md) help identify missing detail and keep the reference current.
 
-**2026 Expansion**: Directly feeds advanced fit engines, OSINT investigation pipelines, post-interview recall, and full Personal Career OS workflows.
+This foundation can then support fit analysis, employer research, resume development, and interview preparation.
 
----
+## Quick start
 
-# ⚡ Quick-Start Guide: High-ROI Path (October 2026)
+For a guided path through the collection, see the [Job Seeker's Playbook v2.2](Job_Seekers_Playbook_v2.2.docx). It is intended as a map of the resources, not a requirement to run every tool.
 
-Map: [Job Seeker's Playbook v2.2](Job_Seekers_Playbook_v2.2.docx) — when to use a tool, not a requirement to run all of them.
+A practical sequence is:
 
-1. **Govern** → Master Skills & Experience Summary + Maintenance Engine
-2. **Find** (optional, known companies) → Omnivore target prompt, then Job Board Scraper. A scrape hit is not an apply decision.
-3. **Investigate** → Job Posting Intelligence Engine (JSON Branch) or Unified Posting Investigation Engine (JSOM)
-4. **Decide & Prepare** → OSINT JSON → Interview Prep Renderer
-5. **Fit Deep-Dive** → Competency Signal Fit Engine, or Omnivore Job Fit Evaluator (local Ollama + API fit prompt) on scraped boards
-6. **Build Materials** → Strategic Integrity lineage / ATS tools, then CV Landmines before submit
-7. **Interview close** → The Final Questions (role-adapted closer set)
-8. **Sustain** → Daily Momentum Engine + Rejection Intelligence & Action Advisory Engine
+1. **Govern your career data** — establish and maintain a reliable career summary.
+2. **Find opportunities** — optionally use Omnivore to collect postings from selected company career sites.
+3. **Investigate postings and employers** — use the posting intelligence and investigation tools to examine requirements, evidence, and risk signals.
+4. **Assess fit** — use a fit engine to compare documented experience with the role.
+5. **Prepare materials** — develop role-specific application materials and run quality checks.
+6. **Prepare for interviews** — convert research into a concise brief and develop questions for the interview.
+7. **Learn and adjust** — use post-interview, rejection-analysis, and career-maintenance resources where appropriate.
 
-Supporting tools (red-flag analyzer, Job Posting Snapshot & Preservation Engine, OverWatch suite, universal interview architect, etc.) slot in as needed.
+The sequence is flexible. Start with the resource that addresses the problem you are trying to solve.
 
----
+## Repository guide
 
-# 📁 Repository Structure & Goals
+The collection is organized around these areas. File names are shown as they appear in the repository; some related resources are grouped together to make discovery easier.
 
-## 🧭 Career Discovery & Positioning
-- Master Skills & Experience Summary Generator.md
-- Career Profile Discovery Engine.md / Career Profile Distiller.md / Career Profile Gap Analysis Engine.md
-- Professional Identity Discovery Engine.md / Technology Depth Discovery Engine.md
-- Senior Positioning & Credibility Engine.md / Overqualification Narrative Architect.md
-- Role-Based Market Skill Expansion Advisor.md / Career Gap Analysis & Skills Enrichment Prompt.md
-- Personal Interests & Background.md
+### Career discovery and positioning
+- Master Skills & Experience Summary Generator
+- Career Profile Discovery Engine, Career Profile Distiller, and Career Profile Gap Analysis Engine
+- Professional Identity Discovery Engine and Technology Depth Discovery Engine
+- Senior Positioning & Credibility Engine
+- Overqualification Narrative Architect
+- Role-Based Market Skill Expansion Advisor
+- Career Gap Analysis & Skills Enrichment Prompt
 
-## 📝 Application Materials & Branding
-- The Total Resume Architect.md
-- Strategic Integrity Resume Engine.md / Resume Customization Prompt – STRATEGIC INTEGRITY.md
-- Resume Redline 4.1 Prompt.md / Resume Quality Reviewer – Green Flag Edition.md
-- ATS Resume Scanner Simulator.md / Talent Portal Resume Optimization Engine.md / Quick Resume Scan Simulation.md
-- Proof-of-Work Extractor – 3 Bullet Generator.md / First-Pass Impact Optimizer.md
-- ATS Parse-Aware Optimization Layer.md / JSON → Canonical Markdown Profile Generator.md
-- Cover Letter Quality Reviewer – Green Flag Edition.md
-- CV Landmines.md
-- The career landing page engine.md + Operational Guide
+### Application materials and professional branding
+- The Total Resume Architect
+- Strategic Integrity Resume Engine and resume customization resources
+- Resume Redline and Resume Quality Reviewer
+- ATS Resume Scanner Simulator and related ATS tools
+- Proof-of-Work Extractor and First-Pass Impact Optimizer
+- Cover Letter Quality Reviewer
+- CV Landmines
+- Career Landing Page Engine and operational guide
 
-## 🔍 Job Search, Intelligence & Risk Analysis
-- **Job Posting Intelligence Engine - JSON Branch.md** *(featured — dense JSON intel + X-Ray blueprints + GO/HOLD/NO_GO)*
-- **The Unified Posting Investigation Engine - JSOM.md** *(featured — modular OSINT investigation)*
-- AI Job Scout & Fit Evaluator.md / Universal Job Fit Evaluation Prompt.md / [omnivore-and-overwatch/omnivore/Universal Job Fit Evaluation Prompt - API Call.md](omnivore-and-overwatch/omnivore/Universal%20Job%20Fit%20Evaluation%20Prompt%20-%20API%20Call.md) *(v1.8.0 — Fit Rating for script parsing)*
-- **Omnivore direct company boards** — now in [omnivore-and-overwatch/omnivore/](omnivore-and-overwatch/omnivore/) (Job Board Target.md, Job Board Scraper.py (v1.6.1), Job Fit Evaluator.py (v1.6.0, local Ollama)). Greenhouse and Workday have dedicated parsers; other boards fall back to link harvest.
-- Job posting red flag analyser.md
-- Job Posting Snapshot & Preservation Engine.md + Usage Examples + Major Platforms + Create-New-Posting-File.ps1
-- Dead Job Posting Recovery Engine.md
-- Customizable Job Scanner.md / Personal Labor Market Intelligence System.md
-- The JD Tech Stack Recon & OSINT Prompt.md
-- Target Employer Intelligence Engine.md / Company Technical Intelligence Engine.md
+### Job search, intelligence, and risk analysis
+- Job Posting Intelligence Engine — JSON Branch
+- Unified Posting Investigation Engine
+- Universal Job Fit Evaluation Prompt and related variants
+- AI Job Scout & Fit Evaluator
+- Job posting red-flag analysis
+- Job Posting Snapshot & Preservation Engine and supporting utilities
+- Dead Job Posting Recovery Engine
+- Customizable Job Scanner and Personal Labor Market Intelligence System
+- Target Employer Intelligence Engine and Company Technical Intelligence Engine
+- Omnivore job-board collection and evaluation tools
 
-## 🎤 Interview Preparation & Resilience
-- **The Final Questions.md** *(featured — role-adapted closer questions)*
-- **OSINT JSON - Interview Prep Renderer.md** *(featured — fatigue-first brief from investigation JSON)*
-- OSINT JSON - NotebookLM Source Pack Renderer.md
-- Interview Confidence & Fit Prompt.md / Proactive Interview Mastery Coach.md
-- INTERVIEW PRESSURE SIMULATOR.md / TECHNICAL INTERVIEW PRESSURE SIMULATOR.md
-- Behavioral Interview Story Distillation Engine.md / Behavioural Interview Diagnostic.md
-- Interview Intelligence Engine.md / Pre-Interview Intelligence Dossier.md / Interviewer Intelligence Engine.md
-- Hiring manager response decoder.md + guide.md
-- AI Voice Interview Suite (ChatGPT / Gemini / Grok + UsageNotes)
-- Recruiter Screening Interview Prep.md / Gatekeeper & Setting the table prompts
-- The universal interview architect.md + Usage Guide
-- Post-Interview Rapid Recall Engine.md / Post-Interview Thank You Note Generator.md / Post-Interview Signal & Follow-Up Engine.md
+### Interview preparation and follow-through
+- The Final Questions
+- OSINT JSON interview-preparation and NotebookLM renderers
+- Interview Confidence & Fit Prompt and Proactive Interview Mastery Coach
+- Interview and Technical Interview Pressure Simulators
+- Behavioral Interview Story Distillation and diagnostic tools
+- Interview Intelligence, Pre-Interview Intelligence Dossier, and Interviewer Intelligence
+- Recruiter Screening Interview Prep
+- Universal Interview Architect and usage guide
+- Post-Interview Rapid Recall, Thank You Note, and Signal & Follow-Up tools
+- AI Voice Interview Suite
 
-## 🧩 Data Governance & Enhancement
-- Career Data Enhancer.md
-- Career Signal Integrity Engine.md / Master_Summary_Maintenance_Engine.md
-- Competency Signal Fit Engine.md
+### Career data governance and enhancement
+- Career Interview Data Collector
+- Career Data Enhancer
+- Career Signal Integrity Engine
+- Master Summary Maintenance Engine
+- Competency Signal Fit Engine
 
-## 🔗 LinkedIn & Networking
-- LinkedIn Profile Surgeon.md / Positioning Interview.md / Summary Crafting Prompt.md
-- LinkedIn ↔ Resume Conflict Checker.md / LinkedIn Canonical Mirror Engine.md
-- LinkedIn Connection Request Note Generator.md / Hiring Manager Outreach Engine.md / Mentor Recommendation Outreach Generator.md
-- Contacts Collector.md / Reference Auditor & Formatter.md / LinkedIn Referral & Investigative Engine.md
-- LinkedIn Authority Signal Engine.md / LinkedIn Headhunter Tuning prompt.md / LinkedIn Profile Imitation Analyser.md
+### LinkedIn and networking
+- LinkedIn Profile Surgeon and positioning resources
+- LinkedIn/Resume Conflict Checker and Canonical Mirror Engine
+- Connection Request Note Generator
+- Hiring Manager Outreach Engine
+- Mentor Recommendation Outreach Generator
+- Contacts Collector and Reference Auditor
+- LinkedIn Referral & Investigative Engine
+- LinkedIn Authority Signal and profile-analysis tools
 
-## 💼 Negotiation, Resilience & Closing
-- Safe Offer Negotiation Assistant.md
-- Rejection Intelligence & Action Advisory Engine.md
-- Daily Momentum Engine.md
+### Negotiation, resilience, and career momentum
+- Safe Offer Negotiation Assistant
+- Rejection Intelligence & Action Advisory Engine
+- Daily Momentum Engine
+- Elevator Pitch Generator
+- Career Transition Announcement Builder
 
-## 🛠️ Automation, Orchestration & Market Intelligence
-- Career Calibration Engine.md / Opportunity Intelligence & Positioning Engine.md
-- Hiring Intent Intelligence Engine.md / Hiring Manager KPI Mapper.md / Hiring Manager Detective.md
-- Competency Signal Fit Engine.md / The T-chart alignment engine.md
-- **OverWatch suite** — now in [omnivore-and-overwatch/overwatch/](omnivore-and-overwatch/overwatch/) (Nexus Blueprint Engine, Hunt Protocol Execution Engine.ps1, Action Report Engine, Dork Optimization, Merge Reports)
-- **Omnivore suite** — now in [omnivore-and-overwatch/omnivore/](omnivore-and-overwatch/omnivore/) (Job Board Target.md, Job Board Scraper.py, Job Fit Evaluator.py — direct career-page scrape and local fit scoring)
-- [omnivore-and-overwatch/overwatch/Invoke-JobSearchQueries.ps1](omnivore-and-overwatch/overwatch/Invoke-JobSearchQueries.ps1) and other PowerShell helpers
-- Job_Seekers_Playbook_v2.2.docx *(map of the library; synced 2026-10-06)*
+### Automation and market intelligence
+- **[Omnivore](omnivore-and-overwatch/omnivore/)** — direct company-board collection and local job-fit evaluation.
+- **[OverWatch](omnivore-and-overwatch/overwatch/)** — OSINT search and investigation utilities, including query generation, hunt execution, and report processing.
+- Career Calibration Engine
+- Opportunity Intelligence & Positioning Engine
+- Hiring Intent Intelligence Engine
+- Hiring Manager KPI Mapper and Hiring Manager Detective
+- PowerShell helpers and orchestration resources
 
-## 🎯 Quick Wins
-- Elevator Pitch Generator.md
-- Career Transition Announcement Builder.md
+Additional career-workflow tooling is in development. Details will be shared as those projects are ready to be introduced.
 
----
+## Version history
 
-# 🕒 Version History / Changelog
+The repository evolves as individual prompts and tools are revised. For authoritative version information, consult the version and changelog headers inside each resource; those may be newer than this repository-level summary.
 
-### **v5.1 — October 2026** (current)
-- Added the Omnivore direct company-board lane: Job Board Target (v1.1.0), Job Board Scraper (v1.6.1), Job Fit Evaluator (v1.6.0, local Ollama).
-- Universal Job Fit Evaluation Prompt — API Call advanced to **v1.8.0** with a standardized `Fit Rating` field for automation parsing. The evaluator email does not yet filter on that field.
-- Replaced Job Seeker's Playbook v2.1 with **v2.2** (October 6 sync). Playbook is the map; engine version lines still win if they drift.
-- Last Updated: 2026-10-06
+- **v5.1 — October 2026:** Previous repository-level release summary, including the Omnivore addition, API fit-prompt updates, and Playbook v2.2.
+- **v5.0 — September 2026:** Expanded posting intelligence, interview-closing questions, competency fit analysis, and prompt hardening.
+- **v4.0 — August 2026:** Expanded employer/posting investigation and interview-preparation workflows.
+- **v3.0 — June 2026:** Broader career-workflow expansion, including resilience, post-interview recall, and ATS-oriented resources.
+- **v2.0 — March 2026:** Added the integrity and security-first philosophy and expanded the core toolkit.
 
-### **v5.0 — September 2026**
-- Job Posting Intelligence Engine (JSON Branch) advanced to **v2.1.0**: `RESOLVED_SILO` / `RESOLVED_ALT_TITLE`, scrape-failure floor, technical-fit NO_GO, shared Pillar J risk scan.
-- Added **The Final Questions** (v1.2.1) for role-adapted interview closers.
-- Competency Signal Fit Engine to **v1.4.3**. CV Landmines, PIDE, and TDDE to **v1.1.2**.
-- Repo-wide hardening: garbage/jailbreak rejection, state-lock templates, markdown fallbacks.
-- Job tracker integrity rules, OverWatch search-string constraints, Create-New-Posting-File.ps1 v2.0.5.
-- Discussions opened; latest five-prompt announcement in [#6](https://github.com/scottmalin68-commits/Job-Search-Career-Prompts/discussions/6).
-- Last Updated: 2026-09-23
+Earlier changes are available in the repository's commit history.
 
-### **v4.0 — August 2026**
-- Major intelligence layer expansion: Job Posting Intelligence Engine (JSON Branch) reached v1.0.5 with data-quality Step 0 warnings, X-Ray blueprint generation (PILLAR G), and schema hardening.
-- Unified Posting Investigation Engine (JSOM) v1.3.1 and OSINT JSON → Interview Prep Renderer v1.3.1.
-- Added Career Profile Gap Analysis Engine.
-- Last Updated: 2026-08-21
+## Related repositories
 
-### **v3.0 — June 2026**
-- Expansion into full Personal Career OS: Rejection Intelligence, Daily Momentum, Post-Interview Rapid Recall, Career Landing Page Engine, Competency Signal Fit Engine, Hiring Intent tools, ATS Parse-Aware Optimization Layer.
+- [Cybersecurity Prompts](https://github.com/scottmalin68-commits/Cybersecurity-Prompts)
+- [Cybersecurity Learning Prompts](https://github.com/scottmalin68-commits/Cybersecurity-Learning-Prompts)
+- [Misc AI Prompts](https://github.com/scottmalin68-commits/Misc-AI-Prompts)
+- [PowerShell Security & Automation](https://github.com/scottmalin68-commits/Powershell_Scripts)
+- [GitHub Profile](https://github.com/scottmalin68-commits)
 
-### **v2.0 — March 2026**
-- Added Integrity & Security-First Philosophy section and promoted Core Toolkit usage.
+## Support
 
-(earlier versions in commit history)
+These resources are free and open source. If you find them useful, optional support is available through [Patreon](https://patreon.com/ScottMalin68).
 
----
+## License
 
-# 🔗 Cross-Repo Navigation
-- 🛡️ Cybersecurity Prompts → https://github.com/scottmalin68-commits/Cybersecurity-Prompts
-- 🎮 Cybersecurity Learning Prompts → https://github.com/scottmalin68-commits/Cybersecurity-Learning-Prompts
-- 🧩 Misc AI Prompts → https://github.com/scottmalin68-commits/Misc-AI-Prompts
-- 🧰 PowerShell Security & Automation → https://github.com/scottmalin68-commits/Powershell_Scripts
-- 🧭 GitHub Profile → https://github.com/scottmalin68-commits
-
----
-
-# 📜 License
-MIT License — see `LICENSE` for details.
+MIT License — see [LICENSE](LICENSE) for details.
