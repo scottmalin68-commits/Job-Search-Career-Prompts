@@ -57,7 +57,7 @@ A selection of tools that illustrate the repository's different approaches. Vers
 ### Interview preparation and career materials
 
 - **[OSINT JSON → Interview Prep Renderer](OSINT%20JSON%20-%20Interview%20Prep%20Renderer.md)** (**1.3.1**) — Converts investigation findings and candidate context into a concise interview-preparation brief.
-- **[The Final Questions](interview_tools/The%20Final%20Questions.md)** (**1.2.1**) — Produces role-appropriate questions for the end of an interview.
+- **[The Final Questions](interview_tools/The%20Final%20Questions.md)** (**1.3.1**) — Produces role-appropriate questions for the end of an interview.
 - **[CV Landmines](CV%20Landmines.md)** (**1.1.3**) — Adversarial quality checks for potential weaknesses and inconsistencies in resumes and related materials.
 - **[Professional Identity Discovery Engine](Professional%20Identity%20Discovery%20Engine.md)** and **[Technology Depth Discovery Engine](Technology%20Depth%20Discovery%20Engine.md)** — Evidence-based career narrative and technology-proficiency analysis.
 
@@ -76,6 +76,7 @@ The following companion pages provide an introduction to selected prompts, inclu
 ### Interview Preparation
 - [Interview Confidence & Fit](https://sites.google.com/view/interview-confidence-fit/home) — Interview preparation and candidate-role alignment.
 - [Pre-Interview Quick Reference](https://sites.google.com/view/pre-interviewquickref/home) — Preparation of concise interview reference material.
+- [The Final Questions](https://sites.google.com/view/finalquestions/home) — Develops role-appropriate questions to ask at the end of an interview.
 
 ## Core career-data workflow
 
