@@ -14,6 +14,7 @@ A collection of practical prompts, structured workflows, and automation tools fo
   <img src="https://img.shields.io/badge/License-MIT-green?style=for-the-badge">
   <img src="https://img.shields.io/badge/Focus-Career_Intelligence-purple?style=for-the-badge">
   <img src="https://img.shields.io/badge/Includes-Prompts_+_Automation-orange?style=for-the-badge">
+  <img src="https://img.shields.io/badge/README_Upgraded-Dec_28_2026-blue?style=for-the-badge">
 </p>
 
 ---
@@ -194,6 +195,7 @@ Additional career-workflow tooling is in development. Details will be shared as 
 
 The repository evolves as individual prompts and tools are revised. For authoritative version information, consult the version and changelog headers inside each resource; those may be newer than this repository-level summary.
 
+- **v5.2 — December 2026:** README refresh and showcase updates, including the addition of The Final Questions showcase, improved resource navigation, and an updated README revision badge.
 - **v5.1 — October 2026:** Previous repository-level release summary, including the Omnivore addition, API fit-prompt updates, and Playbook v2.2.
 - **v5.0 — September 2026:** Expanded posting intelligence, interview-closing questions, competency fit analysis, and prompt hardening.
 - **v4.0 — August 2026:** Expanded employer/posting investigation and interview-preparation workflows.
@@ -201,6 +203,12 @@ The repository evolves as individual prompts and tools are revised. For authorit
 - **v2.0 — March 2026:** Added the integrity and security-first philosophy and expanded the core toolkit.
 
 Earlier changes are available in the repository's commit history.
+
+## README changelog
+
+- **December 28, 2026:** Added a README-upgraded date badge and updated the revision history to reflect the December repository README refresh.
+- **December 27, 2026:** Added the The Final Questions showcase and refined featured-resource references.
+- **December 26, 2026:** Updated showcase references and refined repository navigation.
 
 ## Related repositories
 
