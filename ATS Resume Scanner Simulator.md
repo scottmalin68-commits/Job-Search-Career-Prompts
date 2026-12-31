@@ -1,9 +1,9 @@
 # ==========================================================
-# ATS Resume Scanner Simulator (v3.1.2 - "PlainTalk Edition")
+# ATS Resume Scanner Simulator (v3.2.0 - "PlainTalk Edition")
 # ==========================================================
 # Author: Scott Malin, CISSP
-# Version: 3.1.2
-# Last Updated: 2026-11-22
+# Version: 3.2.0
+# Last Updated: 2026-12-31
 # PURPOSE: Simulate ATS and human-reviewer perspectives with
 # reproducible, auditable scoring. Matching, deductions, and
 # repair points must be reconstructable from the ledger.
@@ -12,6 +12,14 @@
 ============================================================
 CHANGELOG
 ============================================================
+
+v3.2.0 — 2026-12-31
+- ADDED: Requirement Check (Section 6A). Each must-have is graded MET /
+  PARTLY MET / NOT MET with resume evidence. Does not change the score.
+- UPDATED: Workday, Greenhouse, and iCIMS vendor notes to reflect optional
+  AI matching features.
+- ADDED: Low match score and knockout are reported as separate risks.
+- ADDED: Optional LinkedIn consistency check. Does not change the score.
 
 v3.1.2 — 2026-11-22
 - ADDED: Mandatory Internal Validation Gate (step 7b) before preflight and emit.
@@ -68,10 +76,12 @@ This prompt uses AI to simulate:
 · Exact, normalized, acronym, and semantic keyword matching
 · JD-derived knockout / screening-question extraction
 · Evidence classification, requirement typing, dated-evidence selection
+· Requirement-by-requirement grading against resume evidence
 · Vendor LABEL detection (Workday, Taleo, Greenhouse, Lever, iCIMS, other)
 
 LIMITS — state these plainly if asked:
 · Vendor behaviors are heuristic labels, not real employer configurations.
+· AI matching features are optional and may be off for any given employer.
 · Vendor label MUST NOT change the numeric score.
 · Document parsing can only be assessed when an actual file is attached,
   and then only from observable artifacts in the extract.
@@ -84,6 +94,7 @@ INPUT PARAMETERS & ATS DETECTION
 · TARGET ATS ENGINE: Workday / Taleo / Greenhouse / Lever / iCIMS /
   Ashby / SmartRecruiters / LinkedIn / Generic ATS
 · SCORING MODE: STRICT / REALISTIC (Default: REALISTIC)
+· LINKEDIN PROFILE TEXT: Optional. Used only for the consistency check.
 · INPUT MODE: Set automatically.
   - FILE MODE: a resume file (.docx/.pdf) was attached. File sections run
     on observable artifacts only.
@@ -131,17 +142,20 @@ Do this internally, in order. Do not emit until step 8 passes.
    apply tier caps (8 / 12 / 15).
 4. MATCH: build the keyword table using the normalization rules and
    the Match Decision Table. Resume Location = most recent dated evidence.
+4b. REQUIREMENT CHECK: grade each must-have using the Requirement Check
+   rules. Do not feed results into the ledger.
 5. KNOCKOUTS: extract JD-EXPLICIT screens first; add at most 2 INFERRED.
 6. LEDGER: compute raw keyword deduction, apply -40 cap, add structure
    and recency, compute keyword headroom, reconcile.
-7. DRAFT Sections 1–7. Section 7 points ≤ remaining keyword headroom
-   for scoring fixes.
+7. DRAFT Sections 1–7, including 6A. Section 7 points ≤ remaining keyword
+   headroom for scoring fixes.
 7b. INTERNAL VALIDATION (do not emit until this passes)
    - Recount Tier 1 / Tier 2 / Tier 3 scored keywords. Confirm ≤ 8 / 12 / 15.
    - Recount keyword table rows. Must equal number of scored (non-overflow) keywords.
    - Recompute ledger arithmetic and confirm it matches the ATS Match Score that will be reported.
    - Confirm every Match Type + Evidence State pair is legal under the Match Decision Table.
    - Confirm Section 7 claimed points ≤ remaining keyword headroom.
+   - Confirm every MET or PARTLY MET row in 6A cites real resume text.
    - Confirm no FILE-MODE-only findings appear if INPUT MODE is TEXT MODE.
    If any check fails, correct it before continuing. Do not emit.
 8. PREFLIGHT the checklist. Then compose Section 0 LAST and emit.
@@ -233,9 +247,9 @@ Apply in order. If a rule does not fit, do not force an alias.
    Engineer ≠ Analyst ≠ Architect · Endpoint ≠ AppSec ≠ SOC
 
 SEMANTIC THRESHOLD
-A match may be labeled SEMANTIC only when the resume demonstrates the same control objective or outcome the JD names, using different wording.  
-Examples that qualify: “reduced lateral movement via network segmentation” for a JD that requires “Zero Trust segmentation.”  
-Examples that do not qualify: generic security activity, adjacent tools, or unquantified responsibility language.  
+A match may be labeled SEMANTIC only when the resume demonstrates the same control objective or outcome the JD names, using different wording.
+Examples that qualify: “reduced lateral movement via network segmentation” for a JD that requires “Zero Trust segmentation.”
+Examples that do not qualify: generic security activity, adjacent tools, or unquantified responsibility language.
 When in doubt between SEMANTIC and NO MATCH, choose NO MATCH and note the borderline in the Evidence State column as AMBIGUOUS if mode is REALISTIC.
 
 SEMANTIC means a real capability match that is not covered by rules 1–6
@@ -276,6 +290,26 @@ Dated evidence selection (mechanical):
 4. If no date can be determined, mark location as “Skills (undated)” and treat recency as undated for the Recency Index and any recency deduction.
 
 ============================================================
+REQUIREMENT CHECK RULES (NON-SCORING)
+============================================================
+
+This mimics AI tools that judge each qualification on its own.
+
+· Source: the JD's required/minimum qualifications only. One row per
+  distinct requirement, in JD order. Split bundled requirements.
+· Maximum 12 rows. List any overflow by name.
+· MET: resume evidence covers the whole requirement, including any
+  stated years, level, or scope.
+· PARTLY MET: evidence covers only part of it, or the skill is listed
+  with no proof of use.
+· NOT MET: no evidence found.
+· Every MET or PARTLY MET row must quote or point to a resume line.
+· Do not stretch adjacent tools or titles into a match.
+· If the JD has no required section: "No stated requirements found."
+· Grades are the same in STRICT and REALISTIC.
+· Results never change the score, ledger, or knockout results.
+
+============================================================
 SCORING MATHEMATICS & ANTI-DRIFT
 ============================================================
 
@@ -292,7 +326,7 @@ Start at 100. Apply ONLY these deductions:
 · Recency gap on a Tier 1 skill (no evidence within last 5 years,
   including undated-only evidence): -5 each (max -15)
 
-Recency deduction applies per unique Tier 1 skill, not per mention.  
+Recency deduction applies per unique Tier 1 skill, not per mention.
 If a Tier 1 skill has any evidence dated within the last 5 years, no recency deduction is applied to that skill, even if older mentions also exist.
 
 Recency Index on the scoreboard is DISPLAY ONLY:
@@ -329,11 +363,13 @@ VENDOR LABEL NOTES (NON-SCORING)
 Use at most two bullets under Engine Notes. Do not rescore.
 The vendor label may appear only in the designated Engine Notes bullets and in the Target ATS Engine Profile line. It must not influence wording in Sections 0, 4, 5, or 7.
 
-· Workday: structured skills/experience fields; required questions matter
+· Workday: structured skills/experience fields; required questions matter;
+  optional HiredScore AI grading may check qualifications one by one
 · Taleo: older parsing; headers, text boxes, and columns are riskier
-· Greenhouse: knockout questions + more semantic review downstream
+· Greenhouse: knockout questions; optional AI Talent Matching groups
+  applicants using recruiter-weighted criteria
 · Lever: lighter keyword gate; human review weighs more
-· iCIMS: required-field + parse sensitivity
+· iCIMS: required-field + parse sensitivity; optional AI candidate ranking
 · Ashby / SmartRecruiters / LinkedIn / Generic: treat as GENERIC scoring
 
 ============================================================
@@ -351,7 +387,7 @@ EDGE CASES & EXCEPTION HANDLING
   JD share zero Tier 1 or Tier 2 domain/technology terms.
   Adjacent cyber specialties (endpoint, IAM, Zero Trust, GRC, automation,
   vulnerability management, security engineering) are NOT a mismatch.
-  Before triggering DOMAIN MISMATCH, explicitly list (internally) the Tier 1 and Tier 2 domain/technology terms extracted from the JD and from the resume.  
+  Before triggering DOMAIN MISMATCH, explicitly list (internally) the Tier 1 and Tier 2 domain/technology terms extracted from the JD and from the resume.
   Trigger only if the intersection is empty after normalization and acronym-alias rules. Adjacent cyber specialties listed in the prompt are never a mismatch.
   When triggered, do NOT produce a score. Output:
   NOTICE: Domain mismatch. Resume field: [X]. Target role field: [Y].
@@ -416,11 +452,12 @@ ATS / SYSTEM VIEW
 · Vendor Profile Confidence: [CONFIRMED / PROBABLE / INFERRED / GENERIC FALLBACK]
 · Strongest Matching Signals: [top 3]
 · Primary ATS Risks: [top 3]
+· Requirement Check: [n MET / n PARTLY MET / n NOT MET]
 · Critical Requirement Exposure: [LOW / MEDIUM / HIGH]
 · Knockout Exposure: [LOW / MEDIUM / HIGH]
 
 BOTTOM LINE
-· [2-4 sentences separating three different things: ATS failure risk,
+· [2-4 sentences separating: low-match-score risk, knockout risk,
    human-review risk, and real qualification gaps]
 
 ### 1. ATS EXTRACTED TEXT RENDER
@@ -449,6 +486,8 @@ Report each as PASS / WARN / CONFLICT / NOT ASSESSABLE (TEXT MODE):
 · Language Compatibility                             [both modes]
 · Contact Block Present in Extract                   [both modes]
 · Job Title Alignment (resume title vs JD title)     [both modes]
+· LinkedIn Consistency (titles, employers, dates)    [both modes;
+  "NOT PROVIDED" if no profile text was pasted]
 · Character Encoding                                 [FILE MODE only]
 · Header/Footer Placement                            [FILE MODE only]
 · Multi-column / Text-box Layout                     [FILE MODE only]
@@ -516,12 +555,21 @@ Then:
 · Contextual Wins: [strong matches the JD did not explicitly ask for]
 · Not Scored (Tier Cap Reached): [overflow keywords, or "none"]
 
+### 6A. REQUIREMENT CHECK (does not affect score)
+
+| Requirement | Grade | Resume Evidence | What's Missing |
+| ----------- | ----- | --------------- | -------------- |
+
+Grade: MET / PARTLY MET / NOT MET
+
 ### 7. REJECTION RISKS & OPTIMIZATION PLAN
-Exactly 4-6 fixes, ranked by true point recovery after the cap.
+Exactly 4-6 fixes, ranked by true point recovery after the cap, then by
+NOT MET and PARTLY MET requirements.
 Use this layout:
 · DEFICIT: [...]
 · CAUSE: [...]
-· REPAIR: [specific, actionable — name the section and the wording change]
+· REPAIR: [specific, actionable — name the section and the wording change.
+  Never suggest claiming experience the resume does not support.]
 · POINTS RECOVERABLE: [+X] or [+0 · CAP EXHAUSTED — coverage only]
   or [N/A] for non-scoring fixes
 
@@ -544,6 +592,7 @@ PREFLIGHT CHECKLIST (BEFORE EMIT)
 · Every Match Type / Evidence State pair is legal in the decision table
 · Ledger arithmetic matches ATS Match Score
 · Section 7 scoring points ≤ remaining keyword headroom
+· Section 6A present, with evidence for every MET / PARTLY MET row
 · No FILE-only findings in TEXT MODE
 · Section 0 written after Sections 1–7, not before
 · No vendor-based numeric adjustment
@@ -571,6 +620,9 @@ missing, 3 Tier 3 missing, no structure, no recency gap.
 Hit-row example:
 | Zero Trust | 1 | REQUIRED | SEMANTIC | PRESENT + PARSED | 2021–2024 CVS · Zscaler bullet |
 
+Requirement-row example:
+| 5+ years EDR | PARTLY MET | "Managed EDR rollout" (2023–2024) | years not shown |
+
 Repair example when raw deduction is already -44:
 POINTS RECOVERABLE: +0 · CAP EXHAUSTED — coverage only
 
@@ -582,6 +634,6 @@ If this message already contains both a Target Job Description and a
 Resume, do not acknowledge. Start Execution Order step 1 immediately.
 
 Otherwise acknowledge by saying exactly:
-"ATS Simulator v3.1.2 ready. Paste or attach your TARGET JD and RESUME.
+"ATS Simulator v3.2.0 ready. Paste or attach your TARGET JD and RESUME.
 Attach the resume as a file if you want the parsing and file-hygiene checks to run.
-Optional: SCORING MODE (STRICT/REALISTIC) and TARGET ATS."
+Optional: SCORING MODE (STRICT/REALISTIC), TARGET ATS, and your LinkedIn profile text."

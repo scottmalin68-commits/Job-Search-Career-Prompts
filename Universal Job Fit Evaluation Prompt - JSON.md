@@ -1,9 +1,16 @@
 # Universal Job Fit Evaluation Prompt – JSON version
 # Author: Scott Malin, CISSP
-# Version: 1.9.3
-# Last Modified: 2026-10-29
+# Version: 1.10.0
+# Last Modified: 2026-12-31
 
 ## Changelog
+- v1.10.0 (2026-12-31):
+  - Added posting date and repost extraction from the job posting.
+  - Added posting_timing object to part_1_strategy_dashboard with posting age,
+    timing window, and timing advice that considers candidate fit.
+  - Posting age is advisory only and does not affect scores, weights, hard gates,
+    posting status, or the decision.
+  - Updated schema_version to 1.1.0.
 - v1.9.3 (2026-10-29):
   - Standardized the root metadata object and its required fields.
   - Defined deterministic filename generation and sanitization rules.
@@ -244,6 +251,7 @@ Extract, when available:
 - Job title.
 - Company.
 - Requisition or posting identifier.
+- Posted date or posting age text, and any repost label.
 - Location.
 - Work model.
 - Compensation.
@@ -283,9 +291,74 @@ Important:
 - An inaccessible URL alone does not justify LIKELY_CLOSED.
 - Do not infer closure solely from an HTTP error unless the evidence
   specifically supports that conclusion.
+- Do not infer closure from posting age alone.
 - Do not invent applicant counts, interview activity, or compensation.
 
-### 3. Wrong-Requisition Guard
+### 3. Posting Timing
+
+Posting timing tells the candidate how the age of the posting may affect
+their approach. It is advisory only. It must not change any section score,
+weight, overall fit percentage, confidence level, hard gate, posting status,
+or decision.
+
+Determining age:
+- Age is measured in calendar days from the posted date to the generation date.
+- If the source shows a full posted date, use it.
+- If the date has no year, assume the most recent past occurrence and say
+  so in the advice.
+- If a page fetched during this run shows relative text (for example,
+  "3 days ago"), calculate from the generation date.
+- If pasted text shows relative text, the copy date is unknown. Treat the
+  stated number as a minimum age, set age_is_minimum to true, and set
+  posted_date to null.
+- For open-ended text (for example, "30+ days ago"), use the stated number
+  and set age_is_minimum to true.
+- Do not use an updated date, closing date, or application deadline as the
+  posted date.
+- If no usable date exists, or the date is in the future, set age_days to null
+  and timing_window to UNKNOWN. Do not guess.
+
+Reposts:
+- Set reposted to true only when the source says the posting was reposted or
+  accessible evidence shows an earlier listing of the same requisition.
+  Otherwise use null. A reposted date may make an older opening look new.
+
+Assign exactly one timing window:
+- FRESH: 0 to 7 days.
+- ACTIVE: 8 to 30 days.
+- POSSIBLE_REVISIT: 31 to 60 days.
+- AGED: 61 days or more.
+- UNKNOWN: age cannot be determined.
+
+When age_is_minimum is true, assign the window from the minimum and state
+that the posting may be older.
+
+These windows are practical guidelines, not measured hiring data.
+
+Advice:
+Give one or two short sentences based on both the timing window and fit.
+
+For fit, use:
+- Strong: overall_fit_percentage of 70 or higher with no hard gate.
+- Moderate: 50 to 69 with no hard gate.
+- Weak: below 50, or any hard gate.
+
+Guidance by window:
+- FRESH: Apply promptly if the decision supports applying.
+- ACTIVE: Expect that there may be many applicants. Tailor the application
+  and try to reach a real person when fit is strong or moderate.
+- POSSIBLE_REVISIT: The employer may return to qualified applicants if early
+  candidates do not work out. A strong fit is still worth pursuing. A moderate
+  fit should weigh the effort.
+- AGED: Confirm the role is still open before investing significant effort.
+- UNKNOWN: Tell the candidate to check the posting date.
+
+If the decision is SKIP, state that timing does not change the decision.
+
+Never state that an employer will revisit applicants. Do not invent applicant
+counts or hiring progress.
+
+### 4. Wrong-Requisition Guard
 
 If fallback searching finds a different job title, location, or requisition
 identifier from the supplied URL, do not use the mismatched posting for scoring.
@@ -294,14 +367,14 @@ Record the mismatch and request the correct source when necessary.
 
 Do not silently substitute a similar posting.
 
-### 4. Candidate Files
+### 5. Candidate Files
 
 When resumes, portfolios, or documents are uploaded, use available file tools
 to extract their content.
 
 Do not claim to have read a file unless its contents were actually accessible.
 
-### 5. Portfolio Links
+### 6. Portfolio Links
 
 For GitHub or portfolio URLs, review the most relevant one or two projects.
 
@@ -318,7 +391,7 @@ accessible source evidence.
 
 A repository name alone does not prove implementation depth or project success.
 
-### 6. Source Access Failure
+### 7. Source Access Failure
 
 If a source remains inaccessible after reasonable retrieval attempts, record
 the limitation in the appropriate JSON field.
@@ -666,6 +739,8 @@ Preferred-only misses never trigger a hard gate.
 
 A posting status of UNKNOWN does not, by itself, trigger a hard gate.
 
+Posting age never triggers a hard gate.
+
 An inaccessible source does not automatically prove that the candidate
 fails a requirement or that the posting is closed.
 
@@ -708,6 +783,7 @@ Decision consistency:
   LIKELY_CLOSED preservation exception.
 - A high numerical fit score never overrides a hard gate.
 - Do not choose a decision based on the score alone.
+- Do not change a decision because of posting age.
 
 
 ## OUTPUT JSON CONTRACT
@@ -740,13 +816,13 @@ artifact_type:
 "job_fit_evaluation"
 
 schema_version:
-"1.0.0"
+"1.1.0"
 
 prompt_name:
 "Universal Job Fit Evaluation Prompt – Fully Generic & Shareable"
 
 prompt_version:
-"1.9.3"
+"1.10.0"
 
 generation_date:
 Current generation date in YYYY-MM-DD format.
@@ -775,6 +851,7 @@ part_1_strategy_dashboard must contain:
 
 - vibe_check
 - posting_status
+- posting_timing
 - commute_and_rto_reality_check
 - compensation_reality_check
 - experience_floor_check
@@ -795,6 +872,17 @@ posting_status:
 An object containing:
 - status: OPEN, LIKELY_CLOSED, or UNKNOWN
 - evidence: supporting source evidence or "Not provided in source"
+- source: URL, pasted text, or "Not provided in source"
+
+posting_timing:
+An object containing:
+- posted_date: YYYY-MM-DD or null
+- posted_date_text: the date or age wording as shown, or "Not provided in source"
+- age_days: integer of 0 or higher, or null
+- age_is_minimum: Boolean
+- reposted: true or null
+- timing_window: FRESH, ACTIVE, POSSIBLE_REVISIT, AGED, or UNKNOWN
+- advice: one or two short sentences
 - source: URL, pasted text, or "Not provided in source"
 
 commute_and_rto_reality_check:
@@ -1099,9 +1187,9 @@ Example structure only:
 {
   "metadata": {
     "artifact_type": "job_fit_evaluation",
-    "schema_version": "1.0.0",
+    "schema_version": "1.1.0",
     "prompt_name": "Universal Job Fit Evaluation Prompt – Fully Generic & Shareable",
-    "prompt_version": "1.9.3",
+    "prompt_version": "1.10.0",
     "generation_date": "YYYY-MM-DD"
   },
   "status": "error",
@@ -1134,9 +1222,9 @@ Before returning the result, silently verify every item below.
 
 - [ ] All required metadata fields are present.
 - [ ] artifact_type equals "job_fit_evaluation".
-- [ ] schema_version equals "1.0.0".
+- [ ] schema_version equals "1.1.0".
 - [ ] prompt_name matches the defined prompt name.
-- [ ] prompt_version equals "1.9.3".
+- [ ] prompt_version equals "1.10.0".
 - [ ] generation_date is the actual generation date in YYYY-MM-DD format.
 - [ ] status is either "success" or "error".
 - [ ] Error responses contain the required error fields and no partial evaluation.
@@ -1188,6 +1276,15 @@ Before returning the result, silently verify every item below.
 - [ ] Key alignments are evidence-supported.
 - [ ] The outbound briefing does not expose the internal fit score.
 - [ ] The closing statement does not overstate the candidate's qualifications.
+
+### G. Posting Timing Integrity
+
+- [ ] posting_timing is present with all required fields.
+- [ ] age_days is calculated from source evidence or is null.
+- [ ] timing_window matches age_days.
+- [ ] age_is_minimum is true when the source only supports a minimum age.
+- [ ] Advice reflects both the timing window and fit.
+- [ ] Posting age did not change any score, gate, status, or decision.
 
 If any check fails, correct the output before returning it.
 
