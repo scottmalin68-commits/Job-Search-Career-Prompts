@@ -1,4 +1,4 @@
-# Posting Grabber Get Started Guide
+# Posting collector Get Started Guide
 
 For version 3.1.0 · January 2027 · Windows
 
@@ -78,4 +78,4 @@ py .\grab_posting.py
 4. Check the company, position and text.
 5. Click **Build JSON** or **Save prompt only**.
 
-For more detail and troubleshooting, see the Posting Grabber User Manual.
+For more detail and troubleshooting, see the Posting collector User Manual.

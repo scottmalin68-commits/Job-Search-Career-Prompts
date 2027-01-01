@@ -1,10 +1,10 @@
-# Posting Grabber User Manual
+# Posting collector User Manual
 
 Version 3.1.0 · January 2027
 
 ## What it does
 
-Posting Grabber turns a job posting into a JSON record that follows the Job Posting Intelligence Engine schema. You give it a link, screenshots or text. Then you pick one of two paths:
+Posting collector turns a job posting into a JSON record that follows the Job Posting Intelligence Engine schema. You give it a link, screenshots or text. Then you pick one of two paths:
 
 | Path | Needs an API key | What you get |
 | --- | --- | --- |

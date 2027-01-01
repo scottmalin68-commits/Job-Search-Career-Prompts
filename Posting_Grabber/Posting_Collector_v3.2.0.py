@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Grab a job posting and drop it into the Job Posting Intelligence Engine prompt.
 
-Just run it:  py grab_posting.py   (opens a window)
+Just run it:  py Posting_Collector_v3.2.0.py   (opens a window)
 
 UI dependency: py -m pip install ttkbootstrap
 Other dependencies: scrapling[fetchers], keyring, and the engine_llm module.
@@ -42,7 +42,7 @@ import sys
 
 THEME_HELP = """The interface dependency ttkbootstrap is missing.
 
-Install the required UI package, then run Posting Grabber again:
+Install the required UI package, then run Posting collector again:
   py -m pip install ttkbootstrap
 
 If you use a virtual environment, activate it first and run the command
@@ -52,7 +52,7 @@ with that environment's Python interpreter.
 # Check the UI dependency before importing or creating the main window. This
 # also gives users who launch the script by double-clicking a useful popup.
 if sys.version_info < (3, 10):
-    sys.exit("Posting Grabber needs Python 3.10 or newer.")
+    sys.exit("Posting collector needs Python 3.10 or newer.")
 try:
     import ttkbootstrap as tb
 except ImportError as exc:
@@ -60,7 +60,7 @@ except ImportError as exc:
         from tkinter import messagebox, Tk
         _root = Tk()
         _root.withdraw()
-        messagebox.showerror("Posting Grabber dependency missing", THEME_HELP)
+        messagebox.showerror("Posting collector dependency missing", THEME_HELP)
         _root.destroy()
     except Exception:
         pass
@@ -107,13 +107,13 @@ try:
     import keyring  # stores API keys in Windows Credential Manager
 except ImportError as exc:
     _KEYRING_HELP = ("The keyring package is missing.\n\n"
-                     "Install it, then run Posting Grabber again:\n"
+                     "Install it, then run Posting collector again:\n"
                      "  py -m pip install keyring")
     try:
         from tkinter import messagebox, Tk
         _root = Tk()
         _root.withdraw()
-        messagebox.showerror("Posting Grabber dependency missing", _KEYRING_HELP)
+        messagebox.showerror("Posting collector dependency missing", _KEYRING_HELP)
         _root.destroy()
     except Exception:
         pass
@@ -437,7 +437,7 @@ class App:
             self.config = json.loads(CONFIG.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             self.config = {}
-        root.title(f"Posting Grabber v{VERSION}")
+        root.title(f"Posting collector v{VERSION}")
         scale = max(1.0, root.winfo_fpixels("1i") / 96)
         width = min(int(1180 * scale), root.winfo_screenwidth() - 40)
         height = min(int(900 * scale), root.winfo_screenheight() - 70)
@@ -452,7 +452,7 @@ class App:
         head.pack(fill="x")
         brand = tk.Frame(head, bg=NAVY)
         brand.pack(side="left", fill="x", expand=True)
-        tk.Label(brand, text="POSTING GRABBER", bg=NAVY, fg="white",
+        tk.Label(brand, text="POSTING collector", bg=NAVY, fg="white",
                  font=("Segoe UI", 17, "bold")).pack(anchor="w")
         tk.Label(brand, text="JOB CAPTURE  /  REVIEW  /  INTELLIGENCE JSON",
                  bg=NAVY, fg="#b9c7df", font=("Segoe UI", 8, "bold")).pack(anchor="w", pady=(2, 0))
