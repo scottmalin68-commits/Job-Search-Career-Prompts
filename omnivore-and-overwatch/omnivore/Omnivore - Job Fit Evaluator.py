@@ -2,10 +2,14 @@
 # Project Name: Job Fit Evaluator API Runner (Two-Stage + Key Pool Version)
 # Author: Scott Malin, CISSP
 #
-# Version: 1.9.12
-# Updated: 2026-11-15
+# Version: 1.9.13
+# Updated: 2026-12-01
 #
 # CHANGELOG:
+#   - v1.9.13 (2026-12-01): Removed hardcoded credentials and personal filesystem
+#     paths from defaults and email fallbacks. Settings come from the TOML config,
+#     an optional gitignored .local.toml, or environment variables. The script
+#     exits or skips email with a clear error if required values are missing.
 #   - v1.9.12 (2026-11-15): Fixed email config loading so MAIL_TO, MAIL_FROM, and
 #     APP_PASSWORD are explicitly grabbed and validated from TOML or environment.
 #   - v1.9.11 (2026-11-15): Cleaned up app password whitespace handling and added
@@ -145,11 +149,7 @@ except ImportError:
 def load_config():
     script_dir = Path(__file__).resolve().parent
     config_path = script_dir / "Omnivore - Job Fit Evaluator.toml"
-
-    if not config_path.exists():
-        alt = script_dir / "Omnivore - Job Fit Evaluator.toml"
-        if alt.exists():
-            config_path = alt
+    local_config_path = script_dir / "Omnivore - Job Fit Evaluator.local.toml"
 
     defaults = {
         "gemini_api_keys": [],
@@ -166,11 +166,11 @@ def load_config():
         "ollama_local_model": "llama3.1:70b",
         "local_request_timeout": 300.0,
         "stage1_max_desc_chars": 1000,
-        "companies_dir": r"***REMOVED***",
-        "evaluation_dir": r"***REMOVED***",
-        "resume_path": r"***REMOVED***",
-        "prompt_path": r"***REMOVED*** Job Fit Evaluation Prompt - API Call.md",
-        "lite_prompt_path": r"***REMOVED*** Job Fit Evaluation Prompt - API Call.md",
+        "companies_dir": "company_files",
+        "evaluation_dir": "evaluation_reports",
+        "resume_path": "",
+        "prompt_path": "Universal Job Fit Evaluation Prompt.md",
+        "lite_prompt_path": "Lite Job Fit Evaluation Prompt - API Call.md",
         "max_description_chars": 8000,
         "strong_fit_threshold": 80,
         "moderate_fit_threshold": 60,
@@ -183,27 +183,40 @@ def load_config():
         },
         "smtp_server": "smtp.gmail.com",
         "smtp_port": 587,
-        "mail_from": "***REMOVED***",
-        "mail_to": "***REMOVED***",
-        "app_password": "***REMOVED***",
+        "mail_from": "",
+        "mail_to": "",
+        "app_password": "",
         "excluded_title_terms": ["recruiter", "administrative business partner", "sales", "intern"],
     }
 
     cfg = dict(defaults)
-    if config_path.exists():
+
+    def _merge_toml(path, label):
         try:
-            with open(config_path, "rb") as f:
+            with open(path, "rb") as f:
                 loaded = tomllib.load(f)
             for k, v in loaded.items():
                 if isinstance(v, dict) and k == "category_weights":
                     cfg["category_weights"] = v
                 else:
                     cfg[k] = v
-            print(f"[*] Loaded configuration from: {config_path}")
+            print(f"[*] Loaded configuration from {label}: {path}")
+            return True
         except Exception as e:
-            print(f"[!] Warning: Could not parse config file ({e}). Using defaults.")
+            print(f"[!] ERROR: Could not parse {label} ({e}).")
+            print("[!] Fix: use a valid TOML file or set the EVALUATOR_* environment variables.")
+            return False
+
+    if config_path.exists():
+        if not _merge_toml(config_path, "config"):
+            # Continue so environment variables can still supply required values.
+            print("[!] Continuing with built-in placeholders plus any environment variables.")
     else:
-        print(f"[!] Config file not found at {config_path}. Using built-in defaults.")
+        print(f"[!] Config file not found at {config_path}. Using built-in placeholders plus any environment variables.")
+
+    if local_config_path.exists():
+        if not _merge_toml(local_config_path, "local config"):
+            print("[!] Local config was ignored because it could not be parsed.")
 
     if os.getenv("EVALUATOR_GEMINI_KEYS"):
         cfg["gemini_api_keys"] = [k.strip() for k in os.getenv("EVALUATOR_GEMINI_KEYS").split(",") if k.strip()]
@@ -214,6 +227,7 @@ def load_config():
     cfg["evaluation_dir"] = os.getenv("EVALUATOR_OUTPUT_DIR", cfg["evaluation_dir"])
     cfg["resume_path"] = os.getenv("EVALUATOR_RESUME_PATH", cfg["resume_path"])
     cfg["prompt_path"] = os.getenv("EVALUATOR_PROMPT_PATH", cfg["prompt_path"])
+    cfg["lite_prompt_path"] = os.getenv("EVALUATOR_LITE_PROMPT_PATH", cfg["lite_prompt_path"])
     cfg["smtp_server"] = os.getenv("EVALUATOR_SMTP_SERVER", cfg["smtp_server"])
     cfg["mail_from"] = os.getenv("EVALUATOR_MAIL_FROM", cfg["mail_from"])
     cfg["mail_to"] = os.getenv("EVALUATOR_MAIL_TO", cfg["mail_to"])
@@ -271,10 +285,19 @@ SMTP_SERVER = CONFIG["smtp_server"]
 SMTP_PORT = CONFIG["smtp_port"]
 MAIL_FROM = CONFIG["mail_from"]
 MAIL_TO = CONFIG["mail_to"]
-APP_PASSWORD = str(CONFIG["app_password"]).replace(" ", "")
+APP_PASSWORD = str(CONFIG.get("app_password") or "").replace(" ", "")
 EXCLUDED_TITLE_TERMS = tuple(t.strip().lower() for t in CONFIG["excluded_title_terms"])
 
-USAGE_FILE = os.path.join(COMPANIES_DIR, "api_usage_pool.json")
+USAGE_FILE = os.path.join(COMPANIES_DIR, "api_usage_pool.json") if COMPANIES_DIR else "api_usage_pool.json"
+
+if not (COMPANIES_DIR or "").strip() or not (EVALUATION_DIR or "").strip() or not (RESUME_PATH or "").strip():
+    print("=" * 65)
+    print("[!] ERROR: companies_dir, evaluation_dir, and resume_path must be set.")
+    print("[!] Set them in Omnivore - Job Fit Evaluator.toml, the gitignored")
+    print("[!] Omnivore - Job Fit Evaluator.local.toml, or EVALUATOR_COMPANIES_DIR,")
+    print("[!] EVALUATOR_OUTPUT_DIR, and EVALUATOR_RESUME_PATH.")
+    print("=" * 65)
+    sys.exit(1)
 
 run_preflight_checks(COMPANIES_DIR, EVALUATION_DIR)
 
@@ -283,7 +306,7 @@ run_preflight_checks(COMPANIES_DIR, EVALUATION_DIR)
 # Command-Line Arguments & Exclusions
 # ==============================================================================
 def parse_arguments():
-    parser = argparse.ArgumentParser(description="Job Fit Evaluator API Runner (v1.9.12)")
+    parser = argparse.ArgumentParser(description="Job Fit Evaluator API Runner (v1.9.13)")
     parser.add_argument("--company", type=str, default=None, help="Process specific company file.")
     parser.add_argument("--force", action="store_true", help="Re-evaluate postings regardless of state.")
     parser.add_argument("--dry-run", action="store_true", help="Show eligible postings without calling models.")
@@ -763,13 +786,13 @@ def generate_html_dashboard(all_evaluated_items):
 
 
 def send_email_summary(total_attempted, successful_evals, stage1_only_evals, failed_evals, excluded_evals, company_breakdown):
-    # Force-check fallback against hardcoded defaults if globals evaluate empty
-    mail_to = MAIL_TO or "***REMOVED***"
-    mail_from = MAIL_FROM or "***REMOVED***"
-    app_pwd = APP_PASSWORD or "***REMOVED***"
+    mail_to = (MAIL_TO or "").strip()
+    mail_from = (MAIL_FROM or "").strip()
+    app_pwd = (APP_PASSWORD or "").replace(" ", "")
 
     if not mail_to or not mail_from or not app_pwd:
-        print(f"{RED}  [!] Skipping email summary: Missing MAIL_TO, MAIL_FROM, or APP_PASSWORD in config.{RESET}")
+        print(f"{RED}  [!] Email summary not sent: MAIL_TO, MAIL_FROM, and APP_PASSWORD must be set.{RESET}")
+        print(f"{RED}      Set EVALUATOR_MAIL_TO, EVALUATOR_MAIL_FROM, and EVALUATOR_APP_PASSWORD, or add them to a gitignored Omnivore - Job Fit Evaluator.local.toml.{RESET}")
         return
 
     msg = MIMEMultipart("alternative")
@@ -967,7 +990,7 @@ def main():
     
     print(f"{CYAN}")
     print("╔═════════════════════════════════════════════════════════════════╗")
-    print("║          JOB FIT EVALUATOR API RUNNER (v1.9.12)                 ║")
+    print("║          JOB FIT EVALUATOR API RUNNER (v1.9.13)                 ║")
     print("╚═════════════════════════════════════════════════════════════════╝")
     print(f"{RESET}")
 

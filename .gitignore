@@ -1,0 +1,29 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.Python
+.venv/
+venv/
+env/
+.pytest_cache/
+*.egg-info/
+
+# Secrets and local machine config — never commit
+.env
+.env.*
+!.env.example
+Omnivore - Job Fit Evaluator.local.toml
+*.local.toml
+
+# Local evaluator output and user data
+company_files/
+evaluation_reports/
+eval_progress.json
+api_usage_pool.json
+Skills_Summary.md
+
+# OS junk
+.DS_Store
+Thumbs.db
+Desktop.ini
