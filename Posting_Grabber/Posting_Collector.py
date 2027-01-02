@@ -1,20 +1,28 @@
 #!/usr/bin/env python3
 """Grab a job posting and drop it into the Job Posting Intelligence Engine prompt.
 
-Just run it:  py Posting_Collector_v3.2.0.py   (opens a window)
+Just run it:  py Posting_Collector.py   (opens a window)
 
 UI dependency: py -m pip install ttkbootstrap
 Other dependencies: scrapling[fetchers], keyring, and the engine_llm module.
 
 CHANGELOG
+v3.3.0 (2027-01-01)
+  - Restored screenshot reading and the Check JSON button
+  - Compact top sections so the posting preview stays visible
+  - One startup check lists everything missing, including engine_llm.py
+  - File renamed to Posting_Collector.py (no version in the name)
 v3.2.0 (2027-01-01)
+  - Added ttkbootstrap and the Flatly theme
   - Rebuilt the main window as a dashboard-style workspace
   - Added a compact settings strip, focused URL capture panel and clearer review area
   - Improved action hierarchy, status visibility, spacing and editor presentation
   - Preserved the existing scraping, prompt, AI and JSON workflows
 v3.1.0 (2027-01-01)
-  - Added ttkbootstrap and the Flatly theme
-  - Added a clear startup dependency check and installation guidance
+  - Screenshots to text (optional: Tesseract and Pillow), for LinkedIn/Indeed
+  - Check JSON file button, for records made by hand in a chat AI
+v3.0.1 (2027-01-01)
+  - One dependency check at startup that lists everything missing
 v3.0.0 (2027-01-01)
   - Builds the JSON record with an AI (Gemini, OpenAI-compatible or Ollama)
   - Several keys, tried in order; keys kept in Windows Credential Manager
@@ -40,50 +48,45 @@ v1.0.0
 """
 import sys
 
-THEME_HELP = """The interface dependency ttkbootstrap is missing.
+import importlib
+from pathlib import Path
 
-Install the required UI package, then run Posting collector again:
-  py -m pip install ttkbootstrap
-
-If you use a virtual environment, activate it first and run the command
-with that environment's Python interpreter.
-"""
-
-# Check the UI dependency before importing or creating the main window. This
-# also gives users who launch the script by double-clicking a useful popup.
+# Check dependencies before doing anything else.
 if sys.version_info < (3, 10):
-    sys.exit("Posting collector needs Python 3.10 or newer.")
-try:
-    import ttkbootstrap as tb
-except ImportError as exc:
-    try:
-        from tkinter import messagebox, Tk
-        _root = Tk()
-        _root.withdraw()
-        messagebox.showerror("Posting collector dependency missing", THEME_HELP)
-        _root.destroy()
-    except Exception:
-        pass
-    sys.exit(f"{THEME_HELP}\nDetails: {exc}")
+    sys.exit("This needs Python 3.10 or newer.")
 
-INSTALL_HELP = """Scrapling (with its fetchers) is missing or broken.
+NEEDED = {  # module to import: how to get it
+    "tkinter": "Re-run the Python installer and include tcl/tk",
+    "scrapling.fetchers": 'py -m pip install "scrapling[fetchers]"   then: scrapling install',
+    "keyring": "py -m pip install keyring",
+    "ttkbootstrap": "py -m pip install ttkbootstrap",
+    "engine_llm": "Put engine_llm.py in the same folder as Posting_Collector.py",
+}
 
-Install it, then run this again:
-  python -m pip install "scrapling[fetchers]"
-  scrapling install
-"""
 
-# Check the scraping dependency before loading the application.
-try:
-    from scrapling.fetchers import Fetcher, StealthyFetcher
-except ImportError as exc:
+def check_dependencies():
+    missing = []
+    for module, fix in NEEDED.items():
+        try:
+            importlib.import_module(module)
+        except ImportError as exc:
+            missing.append(f"{module}: {fix}\n    ({exc})")
+    if not missing:
+        return
+    message = "Something is missing:\n\n" + "\n\n".join(missing)
     try:  # also show a popup, in case it was double-clicked
-        from tkinter import messagebox, Tk
+        from tkinter import Tk, messagebox
         Tk().withdraw()
-        messagebox.showerror("Scrapling is missing", INSTALL_HELP)
+        messagebox.showerror("Missing dependencies", message)
     except Exception:
         pass
-    sys.exit(f"{INSTALL_HELP}\nDetails: {exc}")
+    sys.exit(message)
+
+
+check_dependencies()
+
+import ttkbootstrap as tb
+from scrapling.fetchers import Fetcher, StealthyFetcher
 
 import datetime
 import html
@@ -91,10 +94,12 @@ import json
 import os
 import queue
 import re
+import shutil
+import subprocess
+import tempfile
 import threading
 import tkinter as tk
 from html.parser import HTMLParser
-from pathlib import Path
 from tkinter import filedialog, messagebox, scrolledtext
 
 # ttkbootstrap provides themed ttk-compatible widgets. Keep the existing
@@ -103,28 +108,14 @@ ttk = tb
 from urllib.parse import urlparse
 import uuid
 
-try:
-    import keyring  # stores API keys in Windows Credential Manager
-except ImportError as exc:
-    _KEYRING_HELP = ("The keyring package is missing.\n\n"
-                     "Install it, then run Posting collector again:\n"
-                     "  py -m pip install keyring")
-    try:
-        from tkinter import messagebox, Tk
-        _root = Tk()
-        _root.withdraw()
-        messagebox.showerror("Posting collector dependency missing", _KEYRING_HELP)
-        _root.destroy()
-    except Exception:
-        pass
-    sys.exit(f"{_KEYRING_HELP}\nDetails: {exc}")
+import keyring  # stores API keys in Windows Credential Manager
 
 import engine_llm
 
 import lxml.etree
 import lxml.html  # installed with Scrapling
 
-VERSION = "3.2.0"
+VERSION = "3.3.0"
 CONFIG = Path.home() / ".grab_posting.json"
 BLOCKED_MSG = ("WARNING: We can't pull from LinkedIn or Indeed. Their terms ban "
                "scraping and your account could get flagged.")
@@ -377,6 +368,47 @@ def problem_with(text):
     return None
 
 
+# ---------- screenshots (optional feature) ----------
+OCR_HELP = ("Screenshot reading needs Tesseract.\n\n"
+            "1. winget install UB-Mannheim.TesseractOCR\n"
+            "2. Restart this app.")
+
+
+def find_tesseract():
+    usual = Path(os.environ.get("ProgramFiles", r"C:\Program Files")) / "Tesseract-OCR/tesseract.exe"
+    return shutil.which("tesseract") or (str(usual) if usual.is_file() else None)
+
+
+def read_image(path):
+    exe = find_tesseract()
+    if not exe:
+        raise RuntimeError(OCR_HELP)
+    with tempfile.TemporaryDirectory() as folder:
+        try:  # bigger images read better; works without Pillow too
+            from PIL import Image
+            bigger = Path(folder) / "big.png"
+            with Image.open(path) as img:
+                img.convert("L").resize((img.width * 2, img.height * 2)).save(bigger)
+            path = bigger
+        except ImportError:
+            pass
+        done = subprocess.run([exe, str(path), "stdout"], capture_output=True, timeout=120)
+    if done.returncode:
+        raise RuntimeError(done.stderr.decode(errors="replace")[:300])
+    lines = done.stdout.decode("utf-8", errors="replace").splitlines()
+    return "\n".join(line.strip() for line in lines if line.strip())
+
+
+def join_captures(old, new):
+    """Add new text, dropping lines repeated where two screenshots overlap."""
+    a, b = old.splitlines(), new.splitlines()
+    for size in range(min(len(a), len(b)), 0, -1):
+        if [x.strip() for x in a[-size:]] == [x.strip() for x in b[:size]]:
+            b = b[size:]
+            break
+    return "\n".join(a + b)
+
+
 def check_landing(page):
     """A short link can redirect to a blocked site."""
     if is_blocked(str(page.url)):
@@ -437,7 +469,7 @@ class App:
             self.config = json.loads(CONFIG.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             self.config = {}
-        root.title(f"Posting collector v{VERSION}")
+        root.title(f"Posting Collector v{VERSION}")
         scale = max(1.0, root.winfo_fpixels("1i") / 96)
         width = min(int(1180 * scale), root.winfo_screenwidth() - 40)
         height = min(int(900 * scale), root.winfo_screenheight() - 70)
@@ -448,34 +480,34 @@ class App:
         self.style()
 
         # Application masthead
-        head = tk.Frame(root, bg=NAVY, padx=26, pady=15)
+        head = tk.Frame(root, bg=NAVY, padx=20, pady=5)
         head.pack(fill="x")
         brand = tk.Frame(head, bg=NAVY)
         brand.pack(side="left", fill="x", expand=True)
-        tk.Label(brand, text="POSTING collector", bg=NAVY, fg="white",
-                 font=("Segoe UI", 17, "bold")).pack(anchor="w")
+        tk.Label(brand, text="Posting Collector", bg=NAVY, fg="white",
+                 font=("Segoe UI", 14, "bold")).pack(side="left")
         tk.Label(brand, text="JOB CAPTURE  /  REVIEW  /  INTELLIGENCE JSON",
-                 bg=NAVY, fg="#b9c7df", font=("Segoe UI", 8, "bold")).pack(anchor="w", pady=(2, 0))
+                 bg=NAVY, fg="#b9c7df", font=("Segoe UI", 8, "bold")).pack(side="left", padx=16)
         tk.Label(head, text=f"VERSION {VERSION}", bg="#243653", fg="#dbeafe",
-                 font=("Segoe UI", 9, "bold"), padx=12, pady=7).pack(side="right")
+                 font=("Segoe UI", 9, "bold"), padx=10, pady=3).pack(side="right")
 
-        body = tk.Frame(root, bg=BG, padx=20, pady=14)
+        body = tk.Frame(root, bg=BG, padx=14, pady=6)
         body.pack(fill="both", expand=True)
 
         # Configuration overview: compact tiles rather than a settings form.
         settings = self.card(body, "01", "WORKSPACE SETTINGS", "Files and defaults used by this workflow")
         self.labels = {}
         settings_grid = tk.Frame(settings, bg=CARD)
-        settings_grid.pack(fill="x", pady=(10, 7))
+        settings_grid.pack(fill="x", pady=(4, 3))
         setting_specs = (("prompt", "ENGINE PROMPT"), ("profile", "RESUME / PROFILE"), ("out", "OUTPUT FOLDER"))
         for col, (key, caption) in enumerate(setting_specs):
-            tile = tk.Frame(settings_grid, bg="#f5f8fc", padx=12, pady=9,
+            tile = tk.Frame(settings_grid, bg="#f5f8fc", padx=10, pady=3,
                             highlightthickness=1, highlightbackground="#e2e8f0")
             tile.grid(row=0, column=col, sticky="nsew", padx=(0 if col == 0 else 7, 0))
             tk.Label(tile, text=caption, bg="#f5f8fc", fg=MUTED,
                      font=("Segoe UI", 8, "bold")).pack(anchor="w")
             line = tk.Frame(tile, bg="#f5f8fc")
-            line.pack(fill="x", pady=(5, 0))
+            line.pack(fill="x")
             self.labels[key] = tk.Label(line, text="", bg="#f5f8fc", fg=NAVY,
                                         font=("Segoe UI", 9), anchor="w", justify="left")
             self.labels[key].pack(side="left", fill="x", expand=True)
@@ -487,13 +519,13 @@ class App:
         tk.Label(home_line, text="HOME AREA", bg=CARD, fg=MUTED,
                  font=("Segoe UI", 8, "bold")).pack(side="left", padx=(0, 14))
         self.home = tk.StringVar(value=self.config.get("home_area", ""))
-        ttk.Entry(home_line, textvariable=self.home).pack(side="left", fill="x", expand=True)
+        ttk.Entry(home_line, textvariable=self.home, style="Slim.TEntry").pack(side="left", fill="x", expand=True)
         self.show_settings()
 
         # Capture panel: primary interaction is intentionally prominent.
         capture = self.card(body, "02", "CAPTURE A JOB POSTING", "Paste a public job URL or load a saved text file")
-        warning = tk.Frame(capture, bg="#fff7e6", padx=11, pady=8)
-        warning.pack(fill="x", pady=(10, 10))
+        warning = tk.Frame(capture, bg="#fff7e6", padx=10, pady=1)
+        warning.pack(fill="x", pady=4)
         tk.Label(warning, text="!", bg="#fff7e6", fg="#9a6700",
                  font=("Segoe UI", 12, "bold")).pack(side="left", padx=(0, 9))
         tk.Label(warning, text="LinkedIn and Indeed are intentionally excluded. Their terms prohibit scraping and may put your account at risk.",
@@ -503,37 +535,47 @@ class App:
         capture_row.pack(fill="x")
         self.url = tk.StringVar()
         entry = ttk.Entry(capture_row, textvariable=self.url, font=("Segoe UI", 12))
-        entry.pack(side="left", fill="x", expand=True, ipady=5)
+        entry.pack(side="left", fill="x", expand=True, ipady=1)
         entry.bind("<Return>", lambda e: self.start())
         entry.focus()
         self.grab_btn = ttk.Button(capture_row, text="Grab posting", style="Primary.TButton", command=self.start)
-        self.grab_btn.pack(side="left", padx=(10, 7), ipady=3)
+        self.grab_btn.pack(side="left", padx=(10, 7))
         ttk.Button(capture_row, text="Open text file", style="Secondary.TButton",
-                   command=self.open_file).pack(side="left", ipady=3)
+                   command=self.open_file).pack(side="left")
         self.bar = ttk.Progressbar(capture, mode="indeterminate", style="Capture.Horizontal.TProgressbar")
-        self.bar.pack(fill="x", pady=(11, 0))
+        self.bar.pack(fill="x", pady=(4, 0))
+
+        extra = tk.Frame(capture, bg=CARD)
+        extra.pack(fill="x", pady=(5, 0))
+        tk.Label(extra, text="LinkedIn or Indeed? Use screenshots:", bg=CARD, fg=MUTED,
+                 font=("Segoe UI", 9)).pack(side="left")
+        for label, action in (("Paste screenshot", self.paste_shot), ("Add image files", self.image_files)):
+            ttk.Button(extra, text=label, style="Small.TButton", command=action).pack(side="left", padx=(8, 0))
+        ttk.Button(extra, text="Check JSON file", style="Small.TButton",
+                   command=self.check_json).pack(side="right")
 
         # Review workspace
         review = self.card(body, "03", "REVIEW & PREPARE", "Check the extracted content before saving the prompt or building JSON", grow=True)
         identity = tk.Frame(review, bg=CARD)
-        identity.pack(fill="x", pady=(11, 8))
+        identity.pack(fill="x", pady=(4, 4))
         self.company, self.position = tk.StringVar(), tk.StringVar()
         for col, (name, var, weight) in enumerate((("COMPANY", self.company, 1), ("POSITION TITLE", self.position, 2))):
             field = tk.Frame(identity, bg=CARD)
             field.grid(row=0, column=col, sticky="ew", padx=(0 if col == 0 else 10, 0))
             tk.Label(field, text=name, bg=CARD, fg=MUTED,
-                     font=("Segoe UI", 8, "bold")).pack(anchor="w", pady=(0, 4))
-            ttk.Entry(field, textvariable=var, font=("Segoe UI", 10)).pack(fill="x", ipady=3)
+                     font=("Segoe UI", 8, "bold")).pack(anchor="w")
+            ttk.Entry(field, textvariable=var, font=("Segoe UI", 10),
+                      style="Slim.TEntry").pack(fill="x")
             identity.columnconfigure(col, weight=weight)
         self.checks = tk.Label(review, text="", bg="#f0f6ff", fg="#34527b",
-                               font=("Segoe UI", 9), anchor="w", justify="left", padx=10, pady=7)
-        self.checks.pack(fill="x", pady=(0, 8))
+                               font=("Segoe UI", 9), anchor="w", justify="left", padx=10, pady=1)
+        self.checks.pack(fill="x", pady=(0, 4))
         editor_frame = tk.Frame(review, bg=CARD)
         editor_frame.pack(fill="both", expand=True)
         tabs = ttk.Notebook(editor_frame, style="Review.TNotebook")
         tabs.pack(fill="both", expand=True)
         self.text, self.removed = (scrolledtext.ScrolledText(
-            tabs, height=10, wrap="word", undo=True, relief="flat", bd=0,
+            tabs, height=4, wrap="word", undo=True, relief="flat", bd=0,
             font=("Segoe UI", 10), padx=14, pady=12, background="#fbfdff",
             foreground="#1e293b", insertbackground=NAVY, selectbackground="#cfe2ff")
             for _ in range(2))
@@ -543,7 +585,7 @@ class App:
         self.text.bind("<<Paste>>", lambda e: self.root.after(50, self.recheck))
 
         # Bottom command bar remains visible regardless of editor size.
-        foot = tk.Frame(root, bg="#ffffff", padx=20, pady=11,
+        foot = tk.Frame(root, bg="#ffffff", padx=14, pady=5,
                         highlightthickness=1, highlightbackground="#dbe3ee")
         # Pack the footer before the expanding body in Tk's packing order.
         # Otherwise the body can claim all remaining height and squeeze the
@@ -568,33 +610,34 @@ class App:
     def style(self):
         st = ttk.Style()
         st.configure(".", font=("Segoe UI", 10))
-        st.configure("TEntry", padding=(9, 7), fieldbackground="#ffffff")
-        st.configure("TButton", padding=(12, 8), font=("Segoe UI", 9))
-        st.configure("Primary.TButton", padding=(17, 9), font=("Segoe UI", 10, "bold"),
+        st.configure("TEntry", padding=(8, 3), fieldbackground="#ffffff")
+        st.configure("Slim.TEntry", padding=(8, 2))
+        st.configure("TButton", padding=(10, 3), font=("Segoe UI", 9))
+        st.configure("Primary.TButton", padding=(14, 4), font=("Segoe UI", 10, "bold"),
                      foreground="#ffffff", background="#2563eb")
         st.map("Primary.TButton", background=[("active", "#1d4ed8"), ("disabled", "#94a3b8")],
                foreground=[("disabled", "#f8fafc")])
-        st.configure("Secondary.TButton", padding=(12, 9), font=("Segoe UI", 9))
-        st.configure("Small.TButton", padding=(8, 5), font=("Segoe UI", 8))
+        st.configure("Secondary.TButton", padding=(10, 4), font=("Segoe UI", 9))
+        st.configure("Small.TButton", padding=(8, 1), font=("Segoe UI", 8))
         st.configure("Review.TNotebook", tabmargins=(0, 0, 0, 0))
-        st.configure("Review.TNotebook.Tab", padding=(14, 8), font=("Segoe UI", 9, "bold"))
+        st.configure("Review.TNotebook.Tab", padding=(12, 3), font=("Segoe UI", 9, "bold"))
         st.configure("Capture.Horizontal.TProgressbar", background="#2563eb", troughcolor="#e8eef7")
 
     def card(self, parent, number, title, subtitle="", grow=False):
-        outer = tk.Frame(parent, bg=CARD, padx=17, pady=13,
+        outer = tk.Frame(parent, bg=CARD, padx=12, pady=5,
                          highlightthickness=1, highlightbackground="#dfe6ef")
-        outer.pack(fill="both" if grow else "x", expand=grow, pady=(0, 10))
+        outer.pack(fill="both" if grow else "x", expand=grow, pady=(0, 6))
         heading = tk.Frame(outer, bg=CARD)
         heading.pack(fill="x")
         tk.Label(heading, text=number, bg="#eaf1ff", fg="#2454a6",
-                 font=("Segoe UI", 9, "bold"), padx=8, pady=4).pack(side="left", padx=(0, 10))
+                 font=("Segoe UI", 9, "bold"), padx=6, pady=0).pack(side="left", padx=(0, 10))
         title_box = tk.Frame(heading, bg=CARD)
         title_box.pack(side="left", fill="x", expand=True)
         tk.Label(title_box, text=title, bg=CARD, fg=NAVY,
-                 font=("Segoe UI", 11, "bold")).pack(anchor="w")
+                 font=("Segoe UI", 10, "bold")).pack(side="left")
         if subtitle:
             tk.Label(title_box, text=subtitle, bg=CARD, fg=MUTED,
-                     font=("Segoe UI", 8)).pack(anchor="w", pady=(2, 0))
+                     font=("Segoe UI", 8)).pack(side="left", padx=10)
         inner = tk.Frame(outer, bg=CARD)
         inner.pack(fill="both", expand=True)
         return inner
@@ -706,6 +749,78 @@ class App:
             self.show(read(path), "", "")
         except (OSError, ValueError) as exc:
             messagebox.showerror("Can't read that file", str(exc))
+
+    def add_images(self, paths):
+        self.root.config(cursor="watch")
+        self.say("Reading the image...")
+        self.root.update()
+        try:
+            for path in paths:
+                new = read_image(path)
+                if not new:
+                    raise RuntimeError(f"No text found in {Path(path).name}.")
+                old = self.text.get("1.0", "end").strip()
+                self.text.delete("1.0", "end")
+                self.text.insert("1.0", join_captures(old, new))
+            self.recheck()
+            self.say("Added. Fix any misreads and fill in company and position.")
+        except Exception as exc:
+            self.say("Couldn't read that image.")
+            messagebox.showerror("Screenshot", str(exc))
+        finally:
+            self.root.config(cursor="")
+
+    def paste_shot(self):
+        try:
+            from PIL import Image, ImageGrab
+        except ImportError:
+            messagebox.showinfo("Screenshot", "Pasting needs Pillow:\n  py -m pip install pillow")
+            return
+        try:
+            clip = ImageGrab.grabclipboard()
+        except Exception as exc:
+            messagebox.showerror("Screenshot", str(exc))
+            return
+        if isinstance(clip, list):  # image files copied in Explorer
+            self.add_images(clip)
+        elif isinstance(clip, Image.Image):
+            with tempfile.TemporaryDirectory() as folder:
+                shot = Path(folder) / "shot.png"
+                clip.save(shot)
+                self.add_images([shot])
+        else:
+            messagebox.showinfo("Screenshot", "No picture on the clipboard. Press Win+Shift+S first.")
+
+    def image_files(self):
+        # file names from Win+Shift+S sort in the order they were taken
+        paths = filedialog.askopenfilenames(
+            filetypes=[("Images", "*.png *.jpg *.jpeg *.bmp *.tif"), ("All files", "*.*")])
+        if paths:
+            self.add_images(sorted(paths))
+
+    def check_json(self):
+        if not self.config.get("prompt"):
+            messagebox.showwarning("Check JSON", "Pick your engine prompt file first.")
+            return
+        path = filedialog.askopenfilename(
+            filetypes=[("JSON or text", "*.json *.txt *.md"), ("All files", "*.*")])
+        if not path:
+            return
+        try:
+            rules = engine_llm.load_rules(read(self.config["prompt"]))
+            record = engine_llm.parse_reply(read(path))
+            errors = []
+            engine_llm.check(record, rules[0], "record", rules, errors)
+            if not errors and record["metadata"]["engine_version"] != rules[3]:
+                errors.append(f"engine_version is {record['metadata']['engine_version']}, "
+                              f"your prompt is {rules[3]}")
+        except (OSError, ValueError, RuntimeError) as exc:
+            errors = [str(exc)]
+        if errors:
+            messagebox.showerror("Check JSON", f"{len(errors)} problem(s):\n\n"
+                                 + "\n".join(errors[:20]))
+        else:
+            messagebox.showinfo("Check JSON", "Passed. It matches the schema.")
 
     def filled_prompt(self, extra=None):
         """Returns the filled prompt, or None after telling the user why not."""
