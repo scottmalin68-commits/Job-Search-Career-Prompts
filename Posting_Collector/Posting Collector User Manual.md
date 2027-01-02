@@ -1,20 +1,20 @@
-# Posting collector User Manual
+# Posting Collector User Manual
 
-Version 3.1.0 · January 2027
+Version 3.3.0 · January 2027
 
 ## What it does
 
-Posting collector turns a job posting into a JSON record that follows the Job Posting Intelligence Engine schema. You give it a link, screenshots or text. Then you pick one of two paths:
+Posting Collector turns a job posting into a JSON record that follows the Job Posting Intelligence Engine schema. You give it a link, screenshots or text. Then you pick one of two paths:
 
 | Path | Needs an API key | What you get |
 | --- | --- | --- |
 | Build JSON | Yes (not for Ollama) | A checked `.json` file |
-| Save prompt only | No | A filled prompt to paste into an AI chat |
+| Save prompt | No | A filled prompt to paste into an AI chat |
 
 ## What you need
 
 - Windows with Python 3.10 or newer
-- `grab_posting.py` and `engine_llm.py` in the same folder
+- `Posting_Collector.py` and `engine_llm.py` in the same folder
 - Your engine prompt file (text or Markdown)
 - Your resume or profile (text or Markdown, optional). Word and PDF files won’t work.
 
@@ -23,7 +23,7 @@ Posting collector turns a job posting into a JSON record that follows the Job Po
 Open PowerShell and run:
 
 ```
-py -m pip install "scrapling[fetchers]" keyring
+py -m pip install "scrapling[fetchers]" keyring ttkbootstrap
 scrapling install
 ```
 
@@ -37,18 +37,18 @@ winget install UB-Mannheim.TesseractOCR
 Then start it from the script folder:
 
 ```
-py .\grab_posting.py
+py .\Posting_Collector.py
 ```
 
 The app checks for required pieces at startup and lists anything missing. It can’t tell if you skipped `scrapling install`.
 
 ## First-time setup
 
-In box 1, set these. They’re saved for next time.
+In section 01, Workspace Settings, set these. They’re saved for next time. Use Browse to pick the files and folder.
 
-- **Engine prompt:** required.
+- **Engine prompt:** required. The file needs a “# VERSION:” line near the top, which Build JSON and Check JSON file use.
 - **Resume / profile:** without it, the record has no fit scores.
-- **Save files to:** where output goes.
+- **Output folder:** where output goes.
 - **Home area:** for example, Hartford, CT. Used for the location check.
 
 Leave your street address, phone number and ID numbers out of your resume file. It gets copied into every prompt.
@@ -79,8 +79,8 @@ Click in the big box and paste, or use **Open text file**.
 
 - **Company and position:** these go in the filename and the record.
 - **Checklist:** looks for words about duties, requirements, pay, location and date. A check mark doesn’t mean that part is complete.
-- **Posting tab:** edit anything that’s wrong.
-- **Removed tab:** what the cleanup cut. Copy back anything you need.
+- **Posting content tab:** edit anything that’s wrong.
+- **Removed content tab:** what the cleanup cut. Copy back anything you need.
 
 The app stops you if the text is under 800 characters or has no duties or requirements.
 
@@ -110,7 +110,7 @@ Click **Build JSON**. The app checks the answer against the schema. If it fails,
 
 ## Build without a key
 
-1. Click **Save prompt only**.
+1. Click **Save prompt**.
 2. Paste the whole file into an AI chat.
 3. Save the JSON it gives you to a file.
 4. Click **Check JSON file** and pick it.
@@ -150,4 +150,4 @@ It checks keys, value types, allowed values and list limits. It can’t tell if 
 
 ## Version history
 
-The changelog is at the top of `grab_posting.py`.
+The changelog is at the top of `Posting_Collector.py`.

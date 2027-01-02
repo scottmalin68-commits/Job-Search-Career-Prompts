@@ -1,6 +1,6 @@
-# Posting collector Get Started Guide
+# Posting Collector Get Started Guide
 
-For version 3.1.0 · January 2027 · Windows
+For version 3.3.0 · January 2027 · Windows
 
 Run the commands below in PowerShell.
 
@@ -11,6 +11,7 @@ Run the commands below in PowerShell.
 | Python 3.10 or newer | Yes | Runs the app |
 | Scrapling | Yes | Grabs postings |
 | keyring | Yes | Stores API keys |
+| ttkbootstrap | Yes | The app’s look |
 | Pillow and Tesseract | Only for screenshots | Reads text from images |
 | API key or Ollama | Only for Build JSON | The AI that builds the record |
 
@@ -33,7 +34,7 @@ Close PowerShell and open it again.
 ## 2. Install the required libraries
 
 ```
-py -m pip install "scrapling[fetchers]" keyring
+py -m pip install "scrapling[fetchers]" keyring ttkbootstrap
 scrapling install
 ```
 
@@ -48,7 +49,7 @@ winget install UB-Mannheim.TesseractOCR
 
 ## 4. Set up an AI (optional)
 
-Pick one, or skip this and use **Save prompt only**.
+Pick one, or skip this and use **Save prompt**.
 
 - **Gemini:** create a key in Google AI Studio at https://aistudio.google.com/apikey
 - **Another service:** create a key on its website. It needs to be OpenAI-compatible.
@@ -58,7 +59,7 @@ Pick one, or skip this and use **Save prompt only**.
 
 Put these in one folder:
 
-- `grab_posting.py`
+- `Posting_Collector.py`
 - `engine_llm.py`
 
 Have your engine prompt file ready, and your resume as a text or Markdown file if you want fit scores.
@@ -67,15 +68,15 @@ Have your engine prompt file ready, and your resume as a text or Markdown file i
 
 ```
 cd C:\path\to\your\folder
-py .\grab_posting.py
+py .\Posting_Collector.py
 ```
 
 ## 7. Your first posting
 
-1. Pick your engine prompt, resume, save folder and home area.
+1. Pick your engine prompt, resume, output folder and home area.
 2. If you have a key, click **AI keys** and add it.
 3. Paste a job link and click **Grab posting**. For LinkedIn or Indeed, use screenshots or paste the text.
 4. Check the company, position and text.
-5. Click **Build JSON** or **Save prompt only**.
+5. Click **Build JSON** or **Save prompt**.
 
-For more detail and troubleshooting, see the Posting collector User Manual.
+For more detail and troubleshooting, see the Posting Collector User Manual.
