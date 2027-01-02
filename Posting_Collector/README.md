@@ -1,78 +1,141 @@
 # Posting Collector
 
-A local tool for capturing job postings and converting them into structured JSON records for use with the **Job Posting Intelligence Engine (JPIE)**.
+<p align="center">
+  <strong>Capture job postings. Preserve the details. Prepare structured records for analysis.</strong>
+</p>
 
-Posting Collector helps preserve the contents of a job opportunity in a consistent format so the posting can be reviewed and analyzed later, even if the original listing changes or disappears.
+<p align="center">
+  <img src="https://img.shields.io/badge/version-3.3.0-2563EB?style=for-the-badge" alt="Version 3.3.0">
+  <img src="https://img.shields.io/badge/python-3.10%2B-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python 3.10 or newer">
+  <img src="https://img.shields.io/badge/platform-Windows-0078D4?style=for-the-badge&logo=windows&logoColor=white" alt="Windows">
+  <img src="https://img.shields.io/badge/interface-Desktop%20GUI-0F766E?style=for-the-badge" alt="Desktop GUI">
+</p>
 
-## What it does
+Posting Collector is a Windows desktop application that captures job-posting information and prepares it for use with the **Job Posting Intelligence Engine (JPIE)**. It helps preserve the details of an opportunity so they can be reviewed and analyzed later—even if the original posting changes or disappears.
 
-The collector accepts job-posting information supplied as:
+## At a glance
 
-- A job-posting URL
-- Screenshots of the posting
-- Copied posting text
+- Capture postings from supported job-board and employer URLs.
+- Use screenshots or pasted text when direct retrieval is unavailable.
+- Review and correct the captured posting before processing.
+- Generate a structured JSON record with an AI provider, or save a completed prompt for use in an AI chat.
+- Check manually generated JSON against the selected engine prompt's schema.
 
-It then guides you through a capture workflow and produces a JSON record aligned with the JPIE schema.
+## Application preview
 
-The project documentation describes two processing paths:
+The screenshot below shows the Posting Collector desktop interface and its posting-capture workflow.
 
-| Path | API key | Purpose |
+<p align="center">
+  <img src="Posting_Collector.jpeg" alt="Posting Collector desktop application interface" width="900">
+</p>
+
+## How it works
+
+1. **Configure the workspace** — Select the JPIE engine prompt, optional resume/profile, output folder and home area.
+2. **Capture a posting** — Paste a supported job URL, add screenshots, or paste/open posting text.
+3. **Review the content** — Confirm the company and position, inspect the captured text, and correct any extraction errors.
+4. **Choose an output path** — Build a validated JSON record with an AI provider, or save a filled prompt for an AI chat.
+5. **Keep the result** — Save the JSON record or prompt output for downstream job analysis.
+
+## Processing options
+
+| Option | AI API key | Result |
 | --- | --- | --- |
-| Local/browser-assisted capture | No | Capture and structure posting information without requiring an external model API key. |
-| AI-assisted processing | Yes | Use an API-backed workflow to help process the supplied posting information. |
+| **Build JSON** | Required for hosted providers; not required for Ollama | Generates a JSON record and checks it against the engine schema before saving. |
+| **Save prompt** | Not required | Creates a filled prompt that can be submitted to an AI chat separately. |
+| **Check JSON file** | Not required | Checks an existing JSON record against the selected engine prompt's schema. |
 
-The exact available options and steps are described in the User Manual.
+Supported AI provider types include Google Gemini, OpenAI-compatible services, and locally hosted Ollama models.
 
-## Repository contents
+## Capture methods and limitations
 
-| File | Purpose |
+| Method | Notes |
 | --- | --- |
-| `Posting_Collector_v3.2.0.py` | Main Python application. |
-| `Posting Collector Get Started Guide.md` | Windows-oriented setup and first-run instructions. |
-| `Posting Collector User Manual.md` | Detailed usage and workflow reference. |
+| Job-posting URL | Attempts to retrieve and extract the posting from supported sites. |
+| Screenshots | Uses local OCR support through Pillow and Tesseract. |
+| Pasted/opened text | Useful when a site blocks retrieval or when you already have the posting text. |
+
+**LinkedIn and Indeed:** Posting Collector does not scrape these sites. Use screenshots or copied posting text instead. This avoids relying on automated retrieval from sites whose terms restrict scraping.
 
 ## Requirements
 
-- Windows (the supplied Get Started Guide uses PowerShell).
-- A supported Python installation.
-- The Python packages listed or installed by the setup instructions.
-- An API key only if you choose the API-assisted processing path.
+- Windows
+- Python 3.10 or newer
+- `scrapling[fetchers]`
+- `keyring`
+- `ttkbootstrap`
+- `engine_llm.py` in the same directory as the main application
 
-The application uses `ttkbootstrap` for its graphical interface. Install it in the Python environment used to run the collector:
+Optional screenshot support:
+- `pillow`
+- Tesseract OCR
+
+An AI provider is optional if you use **Save prompt**. Hosted AI providers require their own API key; Ollama can run locally.
+
+## Installation
+
+Open PowerShell and install the required packages:
 
 ```powershell
-py -m pip install ttkbootstrap
+py -m pip install "scrapling[fetchers]" keyring ttkbootstrap
+scrapling install
 ```
 
-## Getting started
+For screenshot/OCR support:
 
-1. Open PowerShell.
-2. Follow **[Posting Collector Get Started Guide](Posting%20Collector%20Get%20Started%20Guide.md)** for setup.
-3. Launch `Posting_Collector.py` using the Python command specified in the guide.
-4. Provide a posting URL, screenshots, or copied text.
-5. Follow the selected capture/processing path.
-6. Save the resulting JSON record and retain it with the source posting information as appropriate.
+```powershell
+py -m pip install pillow
+winget install UB-Mannheim.TesseractOCR
+```
 
-For complete operating instructions, see the **[Posting Collector User Manual](Posting%20Collector%20User%20Manual.md)**.
+Run the application from its folder:
+
+```powershell
+py .\Posting_Collector.py
+```
+
+For complete setup instructions, see the **[Get Started Guide](Posting%20Collector%20Get%20Started%20Guide.md)**.
+
+## Repository contents
+
+| File | Description |
+| --- | --- |
+| [`Posting_Collector.py`](Posting_Collector.py) | Main desktop application. |
+| [`engine_llm.py`](engine_llm.py) | AI-provider integration and JSON/schema processing. |
+| [`Posting Collector Get Started Guide.md`](Posting%20Collector%20Get%20Started%20Guide.md) | Installation and first-run instructions. |
+| [`Posting Collector User Manual.md`](Posting%20Collector%20User%20Manual.md) | Detailed operating instructions, workflows and troubleshooting. |
+| `Posting_Collector.jpeg` | Application screenshot displayed above. |
 
 ## Where it fits in the job-search workflow
 
-Posting Collector is the **capture and normalization layer**. It is intended to turn source material into a structured posting record; it is not a replacement for the downstream job analysis process.
+Posting Collector is the **capture and normalization layer**—not the final job-evaluation tool.
 
-A typical workflow is:
+```text
+Job posting
+    |
+    v
+Posting Collector
+    |
+    v
+Structured JSON record
+    |
+    v
+Job Posting Intelligence Engine
+    |
+    v
+Further company research and candidate-fit evaluation
+```
 
-1. **Capture:** Preserve the posting and its available source information with Posting Collector.
-2. **Analyze:** Use the resulting JSON with the Job Posting Intelligence Engine.
-3. **Investigate and evaluate:** Use the repository's employer-investigation and candidate-fit tools to examine the opportunity in greater depth.
+Separating capture from analysis preserves a reusable record of the original opportunity and gives downstream tools a consistent input.
 
-Keeping capture separate from analysis makes it easier to preserve the original job information and reuse the structured record across downstream tools.
+## Privacy and handling
 
-## Documentation and version notes
+- Your workspace settings are stored locally in `~/.grab_posting.json`.
+- API keys are stored through Windows Credential Manager using `keyring`.
+- When using a hosted AI provider, your resume/profile and job-posting content are sent to that provider for processing.
+- Filled prompts can contain your resume/profile. Review them before sharing or committing them to a repository.
 
-- [Get Started Guide](Posting%20Collector%20Get%20Started%20Guide.md)
-- [User Manual](Posting%20Collector%20User%20Manual.md)
-
-The main application currently present in this directory is named `Posting_Collector.py`. The accompanying documentation identifies itself as version 3.1.0; check the application and guide when following version-specific instructions, and keep the documentation aligned as the tool evolves.
+See the **[User Manual](Posting%20Collector%20User%20Manual.md)** for the full privacy notes, operating details and troubleshooting guidance.
 
 ---
 
