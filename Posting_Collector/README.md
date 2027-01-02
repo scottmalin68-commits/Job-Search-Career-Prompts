@@ -48,7 +48,7 @@ py -m pip install ttkbootstrap
 
 1. Open PowerShell.
 2. Follow **[Posting Collector Get Started Guide](Posting%20Collector%20Get%20Started%20Guide.md)** for setup.
-3. Launch `Posting_Collector_v3.2.0.py` using the Python command specified in the guide.
+3. Launch `Posting_Collector.py` using the Python command specified in the guide.
 4. Provide a posting URL, screenshots, or copied text.
 5. Follow the selected capture/processing path.
 6. Save the resulting JSON record and retain it with the source posting information as appropriate.
@@ -72,7 +72,7 @@ Keeping capture separate from analysis makes it easier to preserve the original 
 - [Get Started Guide](Posting%20Collector%20Get%20Started%20Guide.md)
 - [User Manual](Posting%20Collector%20User%20Manual.md)
 
-The main application currently present in this directory is named `Posting_Collector_v3.2.0.py`. The accompanying documentation identifies itself as version 3.1.0; check the application and guide when following version-specific instructions, and keep the documentation aligned as the tool evolves.
+The main application currently present in this directory is named `Posting_Collector.py`. The accompanying documentation identifies itself as version 3.1.0; check the application and guide when following version-specific instructions, and keep the documentation aligned as the tool evolves.
 
 ---
 
